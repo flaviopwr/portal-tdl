@@ -1,0 +1,310 @@
+{
+ "fonte": "B3, carteira do dia do Ibovespa (setembro a dezembro de 2026)",
+ "consultadoEm": "2026-11-29",
+ "results": [
+  {
+   "cod": "ALOS3",
+   "asset": "Allos"
+  },
+  {
+   "cod": "ABEV3",
+   "asset": "Ambev"
+  },
+  {
+   "cod": "ASAI3",
+   "asset": "Assaí"
+  },
+  {
+   "cod": "AURE3",
+   "asset": "Auren"
+  },
+  {
+   "cod": "AXIA3",
+   "asset": "Axia"
+  },
+  {
+   "cod": "AZZA3",
+   "asset": "Azzas 2154"
+  },
+  {
+   "cod": "B3SA3",
+   "asset": "B3"
+  },
+  {
+   "cod": "BBSE3",
+   "asset": "BB Seguridade"
+  },
+  {
+   "cod": "BBDC3",
+   "asset": "Bradesco"
+  },
+  {
+   "cod": "BBDC4",
+   "asset": "Bradesco"
+  },
+  {
+   "cod": "BRAP4",
+   "asset": "Bradespar"
+  },
+  {
+   "cod": "BBAS3",
+   "asset": "Banco do Brasil"
+  },
+  {
+   "cod": "BRAV3",
+   "asset": "Brava"
+  },
+  {
+   "cod": "BPAC11",
+   "asset": "BTG Pactual"
+  },
+  {
+   "cod": "CXSE3",
+   "asset": "Caixa Seguridade"
+  },
+  {
+   "cod": "CEAB3",
+   "asset": "C&A"
+  },
+  {
+   "cod": "CMIG4",
+   "asset": "Cemig"
+  },
+  {
+   "cod": "COGN3",
+   "asset": "Cogna"
+  },
+  {
+   "cod": "CSMG3",
+   "asset": "Copasa"
+  },
+  {
+   "cod": "CPLE3",
+   "asset": "Copel"
+  },
+  {
+   "cod": "CSAN3",
+   "asset": "Cosan"
+  },
+  {
+   "cod": "CPFE3",
+   "asset": "CPFL"
+  },
+  {
+   "cod": "CMIN3",
+   "asset": "CSN Mineração"
+  },
+  {
+   "cod": "CURY3",
+   "asset": "Cury"
+  },
+  {
+   "cod": "CYRE3",
+   "asset": "Cyrela"
+  },
+  {
+   "cod": "DIRR3",
+   "asset": "Direcional"
+  },
+  {
+   "cod": "EMBJ3",
+   "asset": "Embraer"
+  },
+  {
+   "cod": "ENGI11",
+   "asset": "Energisa"
+  },
+  {
+   "cod": "ENEV3",
+   "asset": "Eneva"
+  },
+  {
+   "cod": "EGIE3",
+   "asset": "Engie"
+  },
+  {
+   "cod": "EQTL3",
+   "asset": "Equatorial"
+  },
+  {
+   "cod": "FLRY3",
+   "asset": "Fleury"
+  },
+  {
+   "cod": "GGBR4",
+   "asset": "Gerdau"
+  },
+  {
+   "cod": "GOAU4",
+   "asset": "Metalúrgica Gerdau"
+  },
+  {
+   "cod": "HAPV3",
+   "asset": "Hapvida"
+  },
+  {
+   "cod": "HYPE3",
+   "asset": "Hypera"
+  },
+  {
+   "cod": "IGTI11",
+   "asset": "Iguatemi"
+  },
+  {
+   "cod": "ISAE4",
+   "asset": "ISA Energia"
+  },
+  {
+   "cod": "ITSA4",
+   "asset": "Itaúsa"
+  },
+  {
+   "cod": "ITUB4",
+   "asset": "Itaú Unibanco"
+  },
+  {
+   "cod": "KLBN11",
+   "asset": "Klabin"
+  },
+  {
+   "cod": "RENT3",
+   "asset": "Localiza"
+  },
+  {
+   "cod": "LREN3",
+   "asset": "Lojas Renner"
+  },
+  {
+   "cod": "MGLU3",
+   "asset": "Magazine Luiza"
+  },
+  {
+   "cod": "POMO4",
+   "asset": "Marcopolo"
+  },
+  {
+   "cod": "MBRF3",
+   "asset": "MBRF"
+  },
+  {
+   "cod": "BEEF3",
+   "asset": "Minerva"
+  },
+  {
+   "cod": "MOTV3",
+   "asset": "Motiva"
+  },
+  {
+   "cod": "MRVE3",
+   "asset": "MRV"
+  },
+  {
+   "cod": "MULT3",
+   "asset": "Multiplan"
+  },
+  {
+   "cod": "NATU3",
+   "asset": "Natura"
+  },
+  {
+   "cod": "PETR3",
+   "asset": "Petrobras"
+  },
+  {
+   "cod": "PETR4",
+   "asset": "Petrobras"
+  },
+  {
+   "cod": "PSSA3",
+   "asset": "Porto Seguro"
+  },
+  {
+   "cod": "PRIO3",
+   "asset": "PRIO"
+  },
+  {
+   "cod": "RADL3",
+   "asset": "Raia Drogasil"
+  },
+  {
+   "cod": "RDOR3",
+   "asset": "Rede D'Or"
+  },
+  {
+   "cod": "RAIL3",
+   "asset": "Rumo"
+  },
+  {
+   "cod": "SBSP3",
+   "asset": "Sabesp"
+  },
+  {
+   "cod": "SANB11",
+   "asset": "Santander"
+  },
+  {
+   "cod": "CSNA3",
+   "asset": "CSN"
+  },
+  {
+   "cod": "SMFT3",
+   "asset": "Smart Fit"
+  },
+  {
+   "cod": "SUZB3",
+   "asset": "Suzano"
+  },
+  {
+   "cod": "TAEE11",
+   "asset": "Taesa"
+  },
+  {
+   "cod": "VIVT3",
+   "asset": "Vivo"
+  },
+  {
+   "cod": "TEND3",
+   "asset": "Tenda"
+  },
+  {
+   "cod": "TIMS3",
+   "asset": "TIM"
+  },
+  {
+   "cod": "TOTS3",
+   "asset": "Totvs"
+  },
+  {
+   "cod": "UGPA3",
+   "asset": "Ultrapar"
+  },
+  {
+   "cod": "USIM5",
+   "asset": "Usiminas"
+  },
+  {
+   "cod": "VALE3",
+   "asset": "Vale"
+  },
+  {
+   "cod": "VAMO3",
+   "asset": "Vamos"
+  },
+  {
+   "cod": "VBBR3",
+   "asset": "Vibra"
+  },
+  {
+   "cod": "VIVA3",
+   "asset": "Vivara"
+  },
+  {
+   "cod": "WEGE3",
+   "asset": "WEG"
+  },
+  {
+   "cod": "YDUQ3",
+   "asset": "Yduqs"
+  }
+ ]
+}

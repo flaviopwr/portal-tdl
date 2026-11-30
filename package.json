@@ -1,0 +1,28 @@
+{
+  "name": "portal-tdl",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Portal Tio da Lancha: cotações, Tesouro, notícias e estratégia para os membros do grupo.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2",
+    "fast-xml-parser": "5.12.1",
+    "next": "15.5.29",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tsx": "4.23.15",
+    "typescript": "^5.7.0"
+  }
+}
