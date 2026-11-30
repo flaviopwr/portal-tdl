@@ -41,7 +41,7 @@ Conta **TDL** (plano Hobby), projeto **portal-tdl**, importado do GitHub.
 | `NEXT_PUBLIC_SUPABASE_URL` | Login (só `https://pyjmsgmelxhekfyxqzga.supabase.co`, sem `/rest/v1/`) | Production e Preview | não | ✓ 30/11 |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Login (`sb_publishable_…`) | Production e Preview | não | ✓ 30/11 |
 | `NEXT_PUBLIC_LOGIN_PROVEDORES` | Botões do popup: `google` | Production e Preview | não | ✓ 30/11 |
-| `CRON_SECRET` | Protege a tarefa diária | Production | sim | cadastrar/conferir |
+| `CRON_SECRET` | Protege a tarefa diária | Production | sim | ✓ 30/11 |
 | `NEXT_PUBLIC_LOGIN_EMAIL` | `sim` depois do SMTP | Production e Preview | não | falta |
 | `BRAPI_TOKEN` | Opcional (a lista de ações funciona sem) | — | sim | não usado |
 
@@ -95,6 +95,7 @@ Encaminhamento de domínio da GoDaddy desligado. O https é emitido pela Vercel.
 | 30/11 10:10 | `tiodalanchaclub.com.br` e `www` com https | ok |
 | 30/11 17:06 | Login simulado desligado; Notícias fechada para visitantes ("Entre ou crie sua conta grátis para ler") | ok |
 | 30/11 17:06 | `/api/manter-ativo` consulta o banco | ok (`"ok":true`) |
+| 30/11 17:15 | `/api/manter-ativo` sem o segredo, depois do redeploy | recusado (erro 4xx): `CRON_SECRET` ativo |
 
 ## Se um segredo vazar
 
