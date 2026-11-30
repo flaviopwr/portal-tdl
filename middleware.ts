@@ -1,13 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 /**
  * Renova a sessão do Supabase a cada visita, como manda a documentação oficial.
  * Não bloqueia nenhuma página: quem decide o que mostrar a visitantes são as próprias páginas.
  */
 export async function middleware(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const chave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const url = SUPABASE_URL;
+  const chave = SUPABASE_KEY;
   if (!url || !chave) return NextResponse.next({ request });
 
   let resposta = NextResponse.next({ request });

@@ -39,3 +39,13 @@ test("Botões de login: só o que estiver ligado", () => {
   assert.equal(emailAtivo("sim", true), true);
   assert.equal(emailAtivo(undefined, false), true);
 });
+
+test("URL do Supabase: aceita a forma com /rest/v1/ e barras sobrando", async () => {
+  const { normalizarUrlSupabase } = await import("../lib/supabase/config");
+  const certa = "https://pyjmsgmelxhekfyxqzga.supabase.co";
+  assert.equal(normalizarUrlSupabase(`${certa}/rest/v1/`), certa);
+  assert.equal(normalizarUrlSupabase(` ${certa}/auth/v1 `), certa);
+  assert.equal(normalizarUrlSupabase(`${certa}/`), certa);
+  assert.equal(normalizarUrlSupabase(certa), certa);
+  assert.equal(normalizarUrlSupabase(undefined), "");
+});

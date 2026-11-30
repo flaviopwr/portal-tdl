@@ -1,5 +1,13 @@
-export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+/**
+ * Aceita a URL do projeto mesmo colada com /rest/v1/ ou /auth/v1/ no fim
+ * (o painel do Supabase mostra as duas formas). O correto é só https://xxxx.supabase.co.
+ */
+export function normalizarUrlSupabase(valor: string | undefined): string {
+  return (valor ?? "").trim().replace(/\/+$/, "").replace(/\/(rest|auth)\/v1$/i, "").replace(/\/+$/, "");
+}
+
+export const SUPABASE_URL = normalizarUrlSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL);
+export const SUPABASE_KEY = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "").trim();
 
 /** Sem as duas variáveis, o portal usa o login simulado (como na prévia). */
 export const authConfigurada = Boolean(SUPABASE_URL && SUPABASE_KEY);
