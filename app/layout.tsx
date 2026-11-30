@@ -1,4 +1,10 @@
 import type { Metadata, Viewport } from "next";
+// Fontes servidas pelo próprio portal (sem chamar o Google Fonts a cada visita: menos dados do visitante com terceiros).
+import "@fontsource/bebas-neue/400.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
 import "./globals.css";
 import { Cabecalho } from "@/components/Cabecalho";
 import { ModalLogin } from "@/components/ModalLogin";
@@ -17,12 +23,6 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      </head>
       <body>
         <Simbolos />
         <SessaoProvider>
