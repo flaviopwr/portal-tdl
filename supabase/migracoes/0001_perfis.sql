@@ -14,6 +14,12 @@ comment on table public.perfis is 'Um registro por membro do portal, criado auto
 -- Segurança por linha: cada membro só lê e edita o próprio perfil.
 alter table public.perfis enable row level security;
 
+-- Permissões explícitas (projetos novos podem não expor tabelas novas sozinhos).
+-- Com a segurança por linha, o visitante sem login (anon) não enxerga nenhuma linha;
+-- a consulta dele só serve para a tarefa diária que mantém o projeto ativo.
+grant select on public.perfis to anon;
+grant select, update on public.perfis to authenticated;
+
 drop policy if exists "perfil: ler o próprio" on public.perfis;
 create policy "perfil: ler o próprio" on public.perfis
   for select to authenticated using ((select auth.uid()) = id);
