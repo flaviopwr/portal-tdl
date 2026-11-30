@@ -144,21 +144,46 @@ const TIPOS: { tipo: TituloTesouro["tipo"]; nome: string; rotulo: (ano: number) 
   { tipo: "renda", nome: "tesouro renda+ aposentadoria extra", rotulo: (a) => `Renda+ ${a - 19}`, taxa: (t) => `IPCA + ${numero(t, 2)}%` },
 ];
 
-/** Escolhe os títulos principais à venda: Selic, Prefixado e IPCA+ sem cupom, e o Renda+ mais longo. */
-export function selecionarPrincipais(linhas: LinhaTesouro[], limite = 9): TituloTesouro[] {
-  const saida: TituloTesouro[] = [];
+/**
+ * Títulos mostrados no portal, na ordem. Atualize quando o Tesouro mudar os títulos à venda
+ * (normalmente em janeiro). Se algum tipo ficar sem título, entra a regra de reserva abaixo.
+ */
+export const TESOURO_PREFERIDOS = [
+  "Tesouro Selic 2031",
+  "Prefixado 2029",
+  "Prefixado 2032",
+  "IPCA+ 2032",
+  "IPCA+ 2040",
+  "IPCA+ 2050",
+  "Renda+ 2065",
+];
+
+/** Reserva: quantos títulos de cada tipo entram (os de vencimento mais longo). */
+const RESERVA: Record<TituloTesouro["tipo"], number> = { selic: 1, prefixado: 2, ipca: 3, renda: 1 };
+
+/**
+ * Escolhe os títulos principais: os da lista acima que existirem no arquivo do dia e,
+ * para cada tipo (Selic, Prefixado, IPCA+, Renda+) que ficar de fora, os mais longos à venda.
+ * Assim a coluna sempre mostra os quatro tipos, sem encher de títulos curtos de um tipo só.
+ */
+export function selecionarPrincipais(linhas: LinhaTesouro[], preferidos: string[] = TESOURO_PREFERIDOS): TituloTesouro[] {
+  const porTipo = new Map<TituloTesouro["tipo"], TituloTesouro[]>();
   for (const t of TIPOS) {
-    let doTipo = linhas
+    const doTipo = linhas
       .filter((l) => normalizar(l.tipo) === t.nome && Number.isFinite(l.taxaCompra) && l.taxaCompra > 0)
-      .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
-    if (t.tipo === "renda") doTipo = doTipo.slice(-1);
-    for (const l of doTipo) {
-      const ano = Number(l.vencimento.slice(0, 4));
-      saida.push({ nome: t.rotulo(ano), tipo: t.tipo, vencimento: l.vencimento, taxa: t.taxa(l.taxaCompra) });
-    }
+      .sort((a, b) => a.vencimento.localeCompare(b.vencimento))
+      .map((l) => ({ nome: t.rotulo(Number(l.vencimento.slice(0, 4))), tipo: t.tipo, vencimento: l.vencimento, taxa: t.taxa(l.taxaCompra) }));
+    porTipo.set(t.tipo, doTipo);
   }
-  if (saida.length === 0) throw new Error("Tesouro: nenhum título principal à venda na data mais recente");
-  return saida.slice(0, limite);
+  const todos = [...porTipo.values()].flat();
+  const escolhidos = preferidos.map((n) => todos.find((t) => t.nome === n)).filter((t): t is TituloTesouro => Boolean(t));
+  for (const t of TIPOS) {
+    if (escolhidos.some((e) => e.tipo === t.tipo)) continue;
+    escolhidos.push(...(porTipo.get(t.tipo) ?? []).slice(-RESERVA[t.tipo]));
+  }
+  if (escolhidos.length === 0) throw new Error("Tesouro: nenhum título principal à venda na data mais recente");
+  const ordem = TIPOS.map((t) => t.tipo);
+  return escolhidos.sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo) || a.vencimento.localeCompare(b.vencimento));
 }
 
 /* ---------------- RSS (InfoMoney, Money Times) ---------------- */
@@ -190,12 +215,21 @@ export function classificar(texto: string): Tema {
 
 const parser = new XMLParser({ ignoreAttributes: true, processEntities: false, trimValues: true, cdataPropName: false });
 
-export function lerRss(xml: string, fonte: string): Noticia[] {
+/** Assuntos que não são de mercado e às vezes aparecem nos feeds gerais. */
+const FORA_DO_TEMA = /\b(loterias?|quina|mega-?sena|lotofacil|lotomania|dupla sena|timemania|dia de sorte|super sete|futebol|jogador|bbb|horoscopo|novela)\b/;
+
+export function lerRss(xml: string, fonte: string, opcoes: { categorias?: string[] } = {}): Noticia[] {
   const doc = parser.parse(xml);
   const bruto = doc?.rss?.channel?.item;
   const itens: Record<string, unknown>[] = Array.isArray(bruto) ? bruto : bruto ? [bruto] : [];
   if (itens.length === 0) throw new Error(`RSS ${fonte}: nenhum item`);
-  return itens
+  const aceitas = opcoes.categorias?.map(normalizar);
+  const lidas = itens
+    .filter((it) => {
+      const cats = ([] as unknown[]).concat(it.category ?? []).map((c) => normalizar(limparHtml(String(c))));
+      if (FORA_DO_TEMA.test(normalizar(`${limparHtml(String(it.title ?? ""))} ${cats.join(" ")}`))) return false;
+      return !aceitas || cats.some((c) => aceitas.includes(c));
+    })
     .map((it) => {
       const titulo = limparHtml(String(it.title ?? ""));
       const link = String(it.link ?? "").trim();
@@ -211,4 +245,6 @@ export function lerRss(xml: string, fonte: string): Noticia[] {
       } satisfies Noticia;
     })
     .filter((n) => n.titulo && /^https?:\/\//.test(n.link));
+  if (lidas.length === 0) throw new Error(`RSS ${fonte}: nenhum item de mercado`);
+  return lidas;
 }

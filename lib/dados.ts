@@ -94,7 +94,7 @@ const tesouroProcessado = unstable_cache(
       origem: { fonte: "Tesouro Transparente", atualizadoEm: agora(), exemplo: false },
     };
   },
-  ["tesouro-principais-v1"],
+  ["tesouro-principais-v2"],
   { revalidate: CACHE.tesouro, tags: ["tesouro"] },
 );
 
@@ -109,15 +109,23 @@ export async function obterTesouro(): Promise<Tesouro> {
 }
 
 /* ---------- Notícias: RSS ---------- */
-export const FEEDS = [
-  { fonte: "InfoMoney", url: "https://www.infomoney.com.br/mercados/feed/", fixture: "rss-infomoney.xml" },
+// O feed de Mercados do InfoMoney veio vazio em 30/11/2026; usamos o feed geral e filtramos pelas categorias.
+export const FEEDS: { fonte: string; url: string; fixture: string; categorias?: string[] }[] = [
+  {
+    fonte: "InfoMoney",
+    url: "https://www.infomoney.com.br/feed/",
+    fixture: "rss-infomoney.xml",
+    categorias: ["Mercados", "Economia", "Onde Investir", "Investimentos", "Renda Fixa", "Ações", "Câmbio", "Dólar", "Criptomoedas", "Bitcoin", "Tesouro Direto", "Fundos Imobiliários", "Dividendos", "Ibovespa", "Juros", "Selic", "Inflação", "Política Econômica", "Resultados", "Balanços"],
+  },
   { fonte: "Money Times", url: "https://www.moneytimes.com.br/mercados/feed/", fixture: "rss-moneytimes.xml" },
 ];
 
 export async function obterNoticias(limite = 24): Promise<Noticias> {
   if (modo === "exemplo") return noticiasExemplo;
   const resultados = await Promise.allSettled(
-    FEEDS.map(async (f) => lerRss(await buscarTexto(f.url, { revalidar: CACHE.noticias, tags: ["noticias"], fixture: f.fixture }), f.fonte)),
+    FEEDS.map(async (f) =>
+      lerRss(await buscarTexto(f.url, { revalidar: CACHE.noticias, tags: ["noticias"], fixture: f.fixture }), f.fonte, { categorias: f.categorias }),
+    ),
   );
   const itens: Noticia[] = [];
   const ok: string[] = [];

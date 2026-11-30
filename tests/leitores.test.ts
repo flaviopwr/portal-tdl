@@ -51,14 +51,14 @@ test("Carteira B3: nomes em caixa alta ficam legíveis", () => {
   assert.throws(() => lerCarteiraB3({ results: [] }), /só 0 ações/);
 });
 
-test("Tesouro: pega só a data-base mais recente e os títulos principais à venda", () => {
+test("Tesouro: pega a data-base mais recente e só os títulos à venda da lista", () => {
   const { dataBase, linhas } = lerCsvTesouro(fx("tesouro.csv", "latin1"));
   assert.equal(dataBase, "2026-11-27");
   const t = selecionarPrincipais(linhas);
+  // Selic 2027/2028/2029 e Prefixado 2028/2031 têm taxa no arquivo, mas não estão mais à venda
   assert.deepEqual(
     t.map((x) => `${x.nome} | ${x.taxa}`),
     [
-      "Tesouro Selic 2029 | Selic + 0,0532%",
       "Tesouro Selic 2031 | Selic + 0,1131%",
       "Prefixado 2029 | 13,80%",
       "Prefixado 2032 | 14,17%",
@@ -70,17 +70,36 @@ test("Tesouro: pega só a data-base mais recente e os títulos principais à ven
   );
 });
 
+test("Tesouro: se a lista ficar velha, cada tipo ainda aparece com os vencimentos mais longos", () => {
+  const { linhas } = lerCsvTesouro(fx("tesouro.csv", "latin1"));
+  const t = selecionarPrincipais(linhas, ["Tesouro Selic 2099", "IPCA+ 2040"]);
+  assert.deepEqual(t.map((x) => x.nome), [
+    "Tesouro Selic 2031",
+    "Prefixado 2031",
+    "Prefixado 2032",
+    "IPCA+ 2040",
+    "Renda+ 2065",
+  ]);
+  assert.deepEqual(new Set(selecionarPrincipais(linhas, []).map((x) => x.tipo)), new Set(["selic", "prefixado", "ipca", "renda"]));
+});
+
 test("Tesouro: cabeçalho desconhecido vira erro claro", () => {
   assert.throws(() => lerCsvTesouro("a;b;c\n1;2;3"), /cabeçalho/);
 });
 
 test("RSS: lê título, link, data e resumo sem HTML; descarta item sem link", () => {
   const n = lerRss(fx("rss-infomoney.xml"), "InfoMoney");
-  assert.equal(n.length, 2);
+  assert.deepEqual(n.map((x) => x.link.split("/")[3]), ["mercados", "onde-investir", "mundo"]);
   assert.equal(n[1].titulo, "Tesouro tem “circuit breaker” e taxas fecham em forte queda após “sim” de Trabuco");
   assert.equal(n[1].tema, "Renda fixa");
   assert.ok(!n[0].resumo.includes("<"));
   assert.equal(n[0].data, "2026-11-27T20:30:00.000Z");
+});
+
+test("RSS: feed geral filtrado por categoria, sem loterias", () => {
+  const n = lerRss(fx("rss-infomoney.xml"), "InfoMoney", { categorias: ["Mercados", "Onde Investir"] });
+  assert.deepEqual(n.map((x) => x.titulo.slice(0, 16)), ["Ibovespa anda de", "Tesouro tem “cir"]);
+  assert.throws(() => lerRss(fx("rss-infomoney.xml"), "InfoMoney", { categorias: ["Esportes"] }), /nenhum item de mercado/);
 });
 
 test("Classificação de temas e limpeza de HTML", () => {

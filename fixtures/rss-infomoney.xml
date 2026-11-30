@@ -1,23 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
 <channel>
-<title>Mercados &#8211; InfoMoney</title>
-<link>https://www.infomoney.com.br/mercados/</link>
+<title>InfoMoney</title>
+<link>https://www.infomoney.com.br/</link>
 <item>
 <title>Ibovespa anda de lado, mas tem melhor semana desde o primeiro turno; dólar recua 4%</title>
 <link>https://www.infomoney.com.br/mercados/ibovespa-hoje-bolsa-de-valores-ao-vivo-27112026/</link>
 <pubDate>Fri, 27 Nov 2026 20:30:00 +0000</pubDate>
+<category><![CDATA[Mercados]]></category>
+<category><![CDATA[Ibovespa]]></category>
 <description><![CDATA[<p>Texto de teste para o leitor de RSS: o índice fechou estável e o dólar caiu forte&#8230;</p><p>The post <a href="https://www.infomoney.com.br/">apareceu primeiro em InfoMoney</a>.</p>]]></description>
 </item>
 <item>
 <title>Tesouro tem &#8220;circuit breaker&#8221; e taxas fecham em forte queda após &#8220;sim&#8221; de Trabuco</title>
 <link>https://www.infomoney.com.br/onde-investir/tesouro-direto-abertura-fechamento-27112026/</link>
 <pubDate>Fri, 27 Nov 2026 21:15:00 +0000</pubDate>
+<category><![CDATA[Onde Investir]]></category>
 <description><![CDATA[Texto de teste sobre as taxas do Tesouro Direto &amp; a Selic.]]></description>
+</item>
+<item>
+<title>Resultado da Quina 6.890: ninguém acerta e prêmio acumula</title>
+<link>https://www.infomoney.com.br/consumo/quina-6890-resultado/</link>
+<pubDate>Fri, 27 Nov 2026 22:00:00 +0000</pubDate>
+<category><![CDATA[Consumo]]></category>
+<category><![CDATA[Loterias]]></category>
+<description>Texto de teste fora do tema.</description>
+</item>
+<item>
+<title>Cúpula termina sem acordo sobre cessar-fogo</title>
+<link>https://www.infomoney.com.br/mundo/cupula-sem-acordo/</link>
+<pubDate>Fri, 27 Nov 2026 19:00:00 +0000</pubDate>
+<category><![CDATA[Mundo]]></category>
+<description>Texto de teste de política internacional.</description>
+</item>
+<item>
+<title>Mega-Sena sorteia R$ 40 milhões; veja quanto rende o prêmio no Tesouro</title>
+<link>https://www.infomoney.com.br/onde-investir/mega-sena-rende-tesouro/</link>
+<pubDate>Fri, 27 Nov 2026 17:00:00 +0000</pubDate>
+<category><![CDATA[Onde Investir]]></category>
+<description>Texto de teste: categoria aceita, mas assunto de loteria.</description>
 </item>
 <item>
 <title>Item sem link deve ser descartado</title>
 <pubDate>Fri, 27 Nov 2026 18:00:00 +0000</pubDate>
+<category>Mercados</category>
 <description>sem link</description>
 </item>
 </channel>
