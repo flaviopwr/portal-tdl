@@ -170,3 +170,17 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 .dialog .form.compacto{justify-content:center}
 .dialog .form.compacto .tabs{position:absolute;top:36px;left:40px}
 @media(max-width:760px){.dialog .form.compacto .tabs{position:static}}
+
+/* Termos de uso e Política de privacidade */
+.juridico{max-width:760px;font-size:16px;line-height:1.7}
+.juridico>p:first-child{margin-top:0;color:var(--muted);font-size:14px}
+.juridico h2{font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:1px;line-height:1.1;margin:36px 0 10px;color:var(--ink)}
+.juridico p,.juridico ul{margin:0 0 14px}
+.juridico ul{padding-left:22px}
+.juridico li{margin:0 0 6px}
+.juridico a{color:var(--goldInk);text-decoration:underline;text-underline-offset:2px}
+.juridico code{font-size:.9em;background:var(--skel);padding:1px 5px;border-radius:4px}
+.juridico table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:15px;background:var(--surface)}
+.juridico th,.juridico td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+.juridico th{font-weight:600;background:var(--cream);border-bottom:2px solid var(--gold)}
+@media(max-width:600px){.juridico table{display:block;overflow-x:auto}.juridico h2{font-size:24px}}

@@ -69,9 +69,11 @@ O popup só mostra o que estiver ligado, conforme duas variáveis de ambiente da
 
 Na tela do Google, "continuar para" mostra `xxxx.supabase.co`, não o nome do portal. Para mostrar o domínio do portal é preciso um domínio personalizado no Supabase (recurso pago). Se o Client secret vazar: criar outro em *Clients*, trocar no Supabase e apagar o antigo.
 
-## Parte 3. Textos de Termos e Política de privacidade (antes de Facebook e X)
+## Parte 3. Termos de uso e Política de privacidade ✓ (publicados em 30/11/2026, versão de 01/12/2026)
 
-As páginas `/termos` e `/privacidade` existem só como aviso. Precisam do texto definitivo (LGPD) antes de divulgar o portal, e a Meta e o X exigem as duas. O Claude escreve o rascunho a partir do que o portal guarda (nome, e-mail, forma de entrada e data do aceite, na tabela `perfis`); o dono revisa.
+Textos em `content/legal/termos.md` e `content/legal/privacidade.md`, publicados em `/termos` e `/privacidade`. Responsável: Flávio Roberto de Oliveira; canal de contato: flaviopwr@gmail.com.
+
+**Ao ligar um provedor novo (e-mail, Facebook, X) ou um fornecedor novo (SMTP), atualize antes a seção "Com quem compartilhamos" da Política e a data no topo.**
 
 ## Parte 4. E-mail e senha (com SMTP próprio)
 

@@ -95,6 +95,7 @@ lib/dados.ts         busca cada fonte, guarda em cache e cai para o exemplo se f
 lib/fontes/          leitores de cada fonte (sem rede, testáveis) e acesso à rede
 lib/exemplo.ts       dados de exemplo (fechamento de 27/11/2026)
 lib/conteudo.ts      relatórios e análises (vão para o banco na fase 5)
+content/legal/       Termos de uso e Política de privacidade (Markdown; edite aqui e a data no topo)
 fixtures/            respostas gravadas para os testes
 ```
 

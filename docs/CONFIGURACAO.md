@@ -12,6 +12,10 @@ Como o portal está configurado em cada serviço. **Nenhuma chave, senha ou segr
 | Endereço técnico da Vercel | https://portal-tdl.vercel.app |
 | Código | https://github.com/flaviopwr/portal-tdl (privado, branch `main`) |
 | Supabase | projeto `portal-tdl`, ref `pyjmsgmelxhekfyxqzga` (região São Paulo) |
+| Termos de uso | https://tiodalanchaclub.com.br/termos (texto em `content/legal/termos.md`) |
+| Política de privacidade | https://tiodalanchaclub.com.br/privacidade (texto em `content/legal/privacidade.md`) |
+
+Responsável pelo portal e pelos dados (controlador, LGPD): **Flávio Roberto de Oliveira**. Canal de contato com os titulares: **flaviopwr@gmail.com** (portal de pequeno porte, sem encarregado nomeado).
 
 ## GitHub
 
@@ -114,3 +118,5 @@ Encaminhamento de domínio da GoDaddy desligado. O https é emitido pela Vercel.
 | Janeiro, maio e setembro | Carteira reserva do Ibovespa (rebalanceamento da B3) | `lib/carteira-ibovespa.json` |
 | Todo ano | Renovação do domínio (deixar a renovação automática ligada) | GoDaddy |
 | Se o Supabase pausar | *Resume project* | painel do Supabase |
+| A cada fornecedor ou login novo | Atualizar "Com quem compartilhamos" e a data da Política | `content/legal/privacidade.md` |
+| Pedido de titular (acesso, exclusão) | Responder em até 15 dias; excluir a conta em *Authentication › Users* em até 30 dias | e-mail de contato + Supabase |
