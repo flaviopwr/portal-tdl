@@ -1,109 +1,134 @@
-# Guia da fase 4: login de verdade com Supabase
+# Guia do login: Supabase, Google, e-mail, Facebook e X
 
-Este guia liga as contas reais no portal. Enquanto o Supabase não estiver configurado, o site usa o **login simulado**, como na prévia, e tudo continua funcionando.
+O login do portal usa o **Supabase Auth**. Ele cuida das quatro formas de entrar e guarda as contas; cada forma também precisa de uma configuração no próprio provedor.
 
-## O que funciona em cada etapa
+Sem as variáveis do Supabase, o site usa o **login simulado** (qualquer pessoa "entra" e vê o conteúdo de membros). Em produção isso não acontece mais: o Supabase e o Google estão ligados desde 30/11/2026. Os valores usados em produção estão em [`CONFIGURACAO.md`](CONFIGURACAO.md).
 
-| Forma de entrar | Quando funciona | Por quê |
-|---|---|---|
-| **Google** | Já: com o endereço da Vercel, mesmo sem domínio | Só pede o endereço de retorno do Supabase |
-| **X** | Quando o site estiver publicado com as páginas de Termos e Privacidade | O X pede essas páginas para liberar o e-mail da pessoa |
-| **Facebook** | Depois do domínio e da Política de privacidade (fase 6) | Para sair do modo de desenvolvimento, a Meta exige Política de privacidade, domínio e uma revisão do app (de 1 a 5 dias úteis) |
-| **E-mail e senha** | Depois do domínio (fase 6) | Sem um servidor de e-mail próprio, o Supabase só envia e-mails para a equipe do projeto. O serviço de e-mail precisa de um domínio verificado |
+## Situação de cada forma de entrar
 
-O popup só mostra o que estiver ligado, conforme duas variáveis de ambiente:
+| Forma de entrar | Situação | O que falta | Custo |
+|---|---|---|---|
+| **Google** | ✓ ligado em 30/11/2026 | (opcional) verificação da marca para mostrar o logo | Grátis |
+| **E-mail e senha** | desligado | serviço de envio de e-mail (SMTP) com o domínio verificado (Parte 4) | Grátis no volume do portal |
+| **Facebook** | desligado | textos de Termos e Privacidade, app na Meta e revisão (Parte 5) | Grátis |
+| **X** | desligado | Termos e Privacidade, app no X Developer Console (Parte 6) | **Pago por uso** (ver Parte 6) |
 
-- `NEXT_PUBLIC_LOGIN_PROVEDORES`: lista dos provedores já ativados no Supabase, separados por vírgula. Comece com `google` e acrescente `x` e `facebook` quando cada um estiver pronto. Um botão de provedor desligado levaria a uma página de erro do Supabase.
-- `NEXT_PUBLIC_LOGIN_EMAIL`: `sim` só depois do SMTP próprio (Parte 6). Antes disso, o popup mostra "Entrar com e-mail e senha: em breve".
+O popup só mostra o que estiver ligado, conforme duas variáveis de ambiente da Vercel:
+
+- `NEXT_PUBLIC_LOGIN_PROVEDORES`: provedores já ativados no Supabase, separados por vírgula (hoje: `google`). Acrescente `facebook` e `x` quando cada um estiver pronto. Um botão de provedor desligado levaria a uma página de erro do Supabase.
+- `NEXT_PUBLIC_LOGIN_EMAIL`: `sim` só depois do SMTP próprio (Parte 4). Antes disso, o popup mostra "Entrar com e-mail e senha: em breve".
+
+**A cada variável criada ou alterada na Vercel, faça Redeploy** (Deployments → ⋯ no deploy mais recente → Redeploy). A variável só vale a partir de um deploy novo.
 
 ---
 
-## Parte 1. Criar o projeto no Supabase (10 min)
+## Parte 1. Projeto no Supabase ✓ (feito em 30/11/2026)
 
-1. Entre em [supabase.com](https://supabase.com) e crie uma conta (pode usar o GitHub ou o Google).
-2. Clique em **New project**.
-   - **Name:** `portal-tdl`
-   - **Database password:** clique em *Generate* e guarde a senha no seu gerenciador de senhas.
+1. Em [supabase.com](https://supabase.com), entrar (o GitHub é o mais prático) e criar a organização `Tio da Lancha`, plano **Free**.
+2. **New project**:
+   - **Project name:** `portal-tdl`
+   - **Database password:** *Generate*, guardada no gerenciador de senhas (nunca vai para o código nem para a Vercel).
    - **Region:** *South America (São Paulo)*.
-   - Plano: **Free**.
-3. Espere o projeto ficar pronto (uns 2 minutos).
-4. Pegue as duas chaves: botão **Connect** no topo do projeto (ou *Project Settings › API Keys*).
-   - **Project URL** → vai em `NEXT_PUBLIC_SUPABASE_URL`
-   - **Publishable key** (começa com `sb_publishable_`) → vai em `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-   - **Nunca** use a *secret key* (`sb_secret_`) no portal.
-5. Crie a tabela de perfis: menu **SQL Editor › New query**, cole todo o conteúdo de `supabase/migracoes/0001_perfis.sql` e clique em **Run**. Deve aparecer *Success*.
+   - Opções de segurança no padrão, com a **Data API ligada**.
+3. Tabela de perfis: **SQL Editor › New query**, colar todo o `supabase/migracoes/0001_perfis.sql` e clicar em **Run** (resposta: *Success. No rows returned*).
+4. **Authentication › URL Configuration**:
+   - **Site URL:** `https://tiodalanchaclub.com.br`
+   - **Redirect URLs:** `https://tiodalanchaclub.com.br/**` e `https://portal-tdl.vercel.app/**` (para testar no computador, acrescente `http://localhost:3000/**`).
+5. Chaves (botão **Connect** no topo, ou *Project Settings › API Keys*):
+   - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`. Use só `https://xxxx.supabase.co`, **sem** `/rest/v1/` no fim (o código aceita o sufixo, mas o certo é sem).
+   - **Publishable key** (`sb_publishable_…`) → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Ela foi feita para ficar no navegador; quem protege os dados é a segurança por linha do SQL.
+   - **Nunca** use a *secret key* (`sb_secret_…`) no portal.
 
-**Atenção:** no plano grátis, o Supabase pausa projetos com pouca atividade por 7 dias. O portal já traz uma tarefa diária (`vercel.json`) que faz uma consulta ao banco para evitar isso. Ela só roda depois de publicado na Vercel. Se o projeto pausar mesmo assim, entre no painel e clique em **Resume project**.
+**Pausa do plano grátis:** o Supabase pausa projetos com pouca atividade por 7 dias. A tarefa diária da Vercel (`/api/manter-ativo`, no `vercel.json`) faz uma consulta ao banco todo dia às 08:17 (Brasília) para evitar isso. Se o projeto pausar mesmo assim, entre no painel e clique em **Resume project**.
 
-## Parte 2. Endereços permitidos
+## Parte 2. Login com Google ✓ (feito em 30/11/2026)
 
-No Supabase: **Authentication › URL Configuration**.
+**No Google Cloud** ([console.cloud.google.com](https://console.cloud.google.com)):
 
-1. **Site URL:** por enquanto, o endereço da Vercel (ex.: `https://portal-tdl.vercel.app`). Quando tiver o domínio, troque por ele.
-2. **Redirect URLs:** clique em *Add URL* e inclua:
-   - `http://localhost:3000/**` (testes no seu computador)
-   - `https://portal-tdl.vercel.app/**` (troque pelo seu endereço da Vercel)
-   - depois: `https://SEU-DOMINIO/**`
+1. Projeto novo: `Portal TDL`.
+2. **Google Auth Platform › Get started**: app name `Tio da Lancha`, e-mail de suporte, **Audience: External**, e-mail de contato.
+3. **Branding**:
+   - App home page: `https://tiodalanchaclub.com.br`
+   - Privacy policy: `https://tiodalanchaclub.com.br/privacidade`
+   - Terms of service: `https://tiodalanchaclub.com.br/termos`
+   - Authorized domains: `tiodalanchaclub.com.br`
+   - **Sem logo por enquanto:** com logo, o Google exige verificação da marca (alguns dias úteis).
+4. **Data Access**: escopos `openid` (precisa ser marcado à mão), `.../auth/userinfo.email` e `.../auth/userinfo.profile`.
+5. **Clients › Create client**:
+   - Application type: **Web application**, nome `Portal TDL web`
+   - Authorized JavaScript origins: `https://tiodalanchaclub.com.br` e `https://portal-tdl.vercel.app`
+   - Authorized redirect URIs: a **Callback URL** do Supabase (`https://xxxx.supabase.co/auth/v1/callback`, em *Authentication › Sign In / Providers › Google*)
+   - Copiar o **Client ID** e o **Client secret** na hora (o Google pode não mostrar o secret de novo).
+6. **Audience › Publish app**: status **In production**. Com só os escopos básicos, não precisa de verificação.
 
-## Parte 3. Login com Google (pode fazer já)
+**No Supabase:** *Authentication › Sign In / Providers › Google*: ligar, colar Client ID e Client secret, deixar *Skip nonce checks* e *Allow users without an email* desligados, **Save**.
 
-1. No Supabase, abra **Authentication › Sign In / Providers › Google** e copie a **Callback URL** (algo como `https://xxxx.supabase.co/auth/v1/callback`). Deixe essa aba aberta.
-2. Em outra aba, entre no [Google Cloud Console](https://console.cloud.google.com) e crie um projeto chamado `Portal TDL`.
-3. Abra **Google Auth Platform** (busque por "OAuth" na barra de cima) e preencha:
-   - **Branding:** nome do app `Tio da Lancha`, seu e-mail de suporte e um e-mail de contato.
-   - **Audience:** *External*. Enquanto estiver em teste, adicione como *Test users* os e-mails que vão testar.
-   - **Data Access:** deixe os escopos básicos (`email`, `profile`) e acrescente `openid`.
-4. Em **Clients › Create client**:
-   - **Application type:** *Web application*
-   - **Authorized JavaScript origins:** `https://portal-tdl.vercel.app` (e `http://localhost:3000` só para testes)
-   - **Authorized redirect URIs:** cole a **Callback URL** do Supabase (passo 1)
-   - Clique em **Create** e copie o **Client ID** e o **Client Secret**.
-5. Volte ao Supabase, ligue o **Google**, cole o Client ID e o Client Secret e clique em **Save**.
-6. Para abrir o login a qualquer conta Google, volte em **Audience** e clique em **Publish app**. Com só os escopos básicos, normalmente não é preciso passar pela verificação completa. Se o Google pedir verificação da marca, o nome e o logo só aparecem na tela de login depois que ela for aprovada.
+**Na Vercel:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_LOGIN_PROVEDORES=google` e `CRON_SECRET` (ver Parte 7), depois Redeploy.
 
-## Parte 4. Login com X (depois de publicar o site)
+**Teste:** a faixa amarela "Login simulado" some; *Entrar › Google* volta ao portal logado; a conta aparece em *Authentication › Users* e o perfil em *Table Editor › perfis*.
 
-1. Entre no [X Developer Portal](https://developer.x.com) com a conta do X que vai administrar o app.
-2. Crie um **Project** e um **App**. Em *User authentication settings*:
-   - **App permissions:** *Read*
-   - **Type of App:** *Web App*
-   - **Callback URI:** a **Callback URL** do Supabase em *Sign In / Providers › X / Twitter (OAuth 2.0)*
-   - **Website URL:** o endereço do portal
-   - Ative **Request email from users**. Para isso, informe os endereços de Termos (`/termos`) e Privacidade (`/privacidade`) do portal.
-3. Em **Keys and tokens**, copie o **OAuth 2.0 Client ID** e o **Client Secret**.
-4. No Supabase, ligue **X / Twitter (OAuth 2.0)**, que é o novo (não o "Twitter" antigo). Cole as chaves e salve.
+Na tela do Google, "continuar para" mostra `xxxx.supabase.co`, não o nome do portal. Para mostrar o domínio do portal é preciso um domínio personalizado no Supabase (recurso pago). Se o Client secret vazar: criar outro em *Clients*, trocar no Supabase e apagar o antigo.
 
-## Parte 5. Login com Facebook (fase 6, com domínio)
+## Parte 3. Textos de Termos e Política de privacidade (antes de Facebook e X)
 
-1. Em [developers.facebook.com](https://developers.facebook.com): **My Apps › Create App**. Escolha o caso de uso de autenticação/login.
-2. Em **Facebook Login › Settings**, cole a **Callback URL** do Supabase em *Valid OAuth Redirect URIs* e salve.
-3. Em **Use Cases › Authentication and Account Creation**, confira se `public_profile` e `email` estão incluídos.
-4. Em **Settings › Basic**, copie o **App ID** e o **App Secret** e preencha ícone, **Privacy Policy URL**, **Terms of Service URL** e **App Domain**.
-5. No Supabase, ligue **Facebook**, cole o App ID (Client ID) e o App Secret e salve.
-6. Para abrir a todos: **App Review › Permissions and Features**, peça `email` e envie para revisão com um vídeo curto do login. Depois da aprovação, mude o app para **Live**.
+As páginas `/termos` e `/privacidade` existem só como aviso. Precisam do texto definitivo (LGPD) antes de divulgar o portal, e a Meta e o X exigem as duas. O Claude escreve o rascunho a partir do que o portal guarda (nome, e-mail, forma de entrada e data do aceite, na tabela `perfis`); o dono revisa.
 
-## Parte 6. E-mail e senha (fase 6, com domínio)
+## Parte 4. E-mail e senha (com SMTP próprio)
 
-1. Crie uma conta num serviço de envio de e-mail com SMTP (ex.: Resend ou Brevo, ambos com plano grátis) e verifique o domínio do portal.
-2. No Supabase: **Authentication › Emails › SMTP Settings**, ligue o *Custom SMTP* e preencha com os dados do serviço. O remetente pode ser, por exemplo, `nao-responda@SEU-DOMINIO`.
-3. Em **Authentication › Emails › Templates**, troque os textos para português:
+Sem SMTP próprio, o Supabase só envia e-mails para a equipe do projeto e no máximo 2 por hora, então ninguém de fora consegue confirmar a conta.
+
+1. Crie uma conta num serviço de envio com SMTP e plano grátis (Resend ou Brevo) e adicione o domínio `tiodalanchaclub.com.br`.
+2. O serviço mostra registros de DNS (TXT/CNAME/MX para SPF e DKIM). Cadastre-os na GoDaddy (*Meus produtos › tiodalanchaclub.com.br › DNS › Adicionar registro*), sem apagar os registros existentes. Se o serviço pedir um registro `_dmarc` e já houver um, mantenha o da GoDaddy.
+3. No Supabase: *Authentication › Emails › SMTP Settings*, ligar o **Custom SMTP** com os dados do serviço. Remetente: `nao-responda@tiodalanchaclub.com.br`, nome `Tio da Lancha`.
+4. Em *Authentication › Emails › Templates*, textos em português:
    - **Confirm signup**, botão com o link
      `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/`
    - **Reset password**, botão com o link
      `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/conta/nova-senha`
-4. Teste: crie uma conta com um e-mail seu, confirme pelo link e depois use **Esqueci minha senha**.
+5. Na Vercel: `NEXT_PUBLIC_LOGIN_EMAIL=sim` e Redeploy.
+6. Teste: criar conta com um e-mail seu, confirmar pelo link e usar **Esqueci minha senha**.
 
----
+Com SMTP próprio, o Supabase passa a permitir 30 e-mails por hora (ajustável em *Authentication › Rate Limits*).
 
-## Parte 7. Colocar as chaves no portal
+## Parte 5. Login com Facebook (depois da Parte 3)
 
-- **No seu computador:** no arquivo `.env.local`, preencha `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e rode `npm run dev`.
-- **Na Vercel:** *Settings › Environment Variables*. Cadastre as mesmas duas variáveis, `NEXT_PUBLIC_LOGIN_PROVEDORES=google` e também `CRON_SECRET`, com qualquer texto longo e aleatório, que protege a tarefa diária. Depois, faça um novo deploy. A cada provedor novo ligado, atualize `NEXT_PUBLIC_LOGIN_PROVEDORES` e faça outro deploy.
+1. Em [developers.facebook.com](https://developers.facebook.com): **My Apps › Create App**, caso de uso de autenticação/login.
+2. Em **Facebook Login › Settings**, colar a **Callback URL** do Supabase em *Valid OAuth Redirect URIs*.
+3. Em **Use Cases › Authentication and Account Creation**, conferir `public_profile` e `email`.
+4. Em **Settings › Basic**: copiar **App ID** e **App Secret**; preencher ícone, **Privacy Policy URL** (`https://tiodalanchaclub.com.br/privacidade`), **Terms of Service URL** (`https://tiodalanchaclub.com.br/termos`) e **App Domain** (`tiodalanchaclub.com.br`).
+5. No Supabase, ligar **Facebook** com App ID e App Secret.
+6. **App Review › Permissions and Features**: pedir `email`, enviar com um vídeo curto do login (1 a 5 dias úteis). Depois da aprovação, mudar o app para **Live**.
+7. Na Vercel: `NEXT_PUBLIC_LOGIN_PROVEDORES=google,facebook` e Redeploy.
 
-Com as variáveis preenchidas, a faixa amarela "Login simulado" some e as contas passam a ser de verdade.
+## Parte 6. Login com X (decidir antes: é pago)
+
+Desde 2026, a API do X é **paga por uso**, sem plano grátis: é preciso comprar créditos antes, e cada login provavelmente consome uma consulta de usuário (até US$ 0,01). Avaliar se vale a pena para um portal gratuito.
+
+1. Em [console.x.com](https://console.x.com), criar o app. Em *User authentication settings*:
+   - **App permissions:** *Read*; **Type of App:** *Web App*
+   - **Callback URI:** a **Callback URL** do Supabase em *Sign In / Providers › X / Twitter (OAuth 2.0)*
+   - **Website URL:** `https://tiodalanchaclub.com.br`
+   - Ativar **Request email from users**, com os endereços de Termos e Privacidade.
+2. Copiar o **OAuth 2.0 Client ID** e o **Client Secret**.
+3. No Supabase, ligar **X / Twitter (OAuth 2.0)** (o novo, não o "Twitter" antigo).
+4. Na Vercel: acrescentar `x` em `NEXT_PUBLIC_LOGIN_PROVEDORES` e Redeploy.
+
+## Parte 7. Variáveis de ambiente
+
+| Variável | Valor | Ambientes | Sensível? |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://xxxx.supabase.co` (sem `/rest/v1/`) | Production e Preview | não (vai para o navegador) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Production e Preview | não (vai para o navegador) |
+| `NEXT_PUBLIC_LOGIN_PROVEDORES` | `google` (depois `google,facebook`, `google,facebook,x`) | Production e Preview | não |
+| `NEXT_PUBLIC_LOGIN_EMAIL` | `sim` só depois da Parte 4 | Production e Preview | não |
+| `CRON_SECRET` | texto aleatório de 40+ caracteres (letras e números) | Production | **sim** |
+
+- **Na Vercel:** *Settings › Environment Variables*, depois Redeploy.
+- **No computador:** as mesmas variáveis no `.env.local` e `npm run dev`.
+- O `CRON_SECRET` é enviado pela própria Vercel quando roda a tarefa diária; quem chamar `/api/manter-ativo` sem ele recebe erro 401.
 
 ## Como o portal protege o conteúdo
 
-- Para quem não entrou, as páginas **Notícias**, **Estratégia** e **Busca** são montadas no servidor só com os títulos. Os resumos e os links nem saem do servidor.
-- A tabela `perfis` guarda nome, forma de entrada e a data do aceite dos Termos (LGPD). Cada membro só consegue ler e editar o próprio perfil.
+- Para quem não entrou, as páginas **Notícias**, **Estratégia** e **Busca** são montadas no servidor só com os títulos e o aviso "Entre ou crie sua conta grátis para ler". Os resumos e os links nem saem do servidor.
+- A tabela `perfis` guarda nome, forma de entrada e a data do aceite dos Termos (LGPD). Com a segurança por linha, cada membro só lê e edita o próprio perfil, e o visitante sem login não enxerga nenhuma linha.
 - O retorno do login só aceita endereços do próprio portal, o que impede o uso do login para levar alguém a outro site.
