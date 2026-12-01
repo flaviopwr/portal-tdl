@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -62,7 +63,12 @@ export function MenuPerfil() {
         title={nome}
         onClick={() => setAberto((a) => !a)}
       >
-        {inicial(nome, usuario.email)}
+        <svg className="perfil-linhas" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <span className="perfil-thumb" aria-hidden="true">
+          {usuario.foto ? <Image src={usuario.foto} alt="" width={34} height={34} /> : inicial(nome, usuario.email)}
+        </span>
       </button>
       {aberto && (
         <div className="perfil-menu" id={idMenu} role="menu" aria-label="Menu do perfil" onKeyDown={setas}>

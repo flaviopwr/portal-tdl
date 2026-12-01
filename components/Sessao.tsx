@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { nomeCompleto, primeiroNome, traduzirErro } from "@/lib/auth-util";
+import { fotoDoProvedor, nomeCompleto, primeiroNome, traduzirErro } from "@/lib/auth-util";
 import { authConfigurada } from "@/lib/supabase/config";
 import { criarClienteNavegador } from "@/lib/supabase/cliente";
 
@@ -14,7 +14,7 @@ import { criarClienteNavegador } from "@/lib/supabase/cliente";
 export type Aba = "entrar" | "criar";
 import type { Provedor } from "@/lib/supabase/config";
 export type { Provedor };
-type Usuario = { nome: string; nomeCompleto: string; email: string | null } | null;
+type Usuario = { nome: string; nomeCompleto: string; email: string | null; foto: string | null } | null;
 type Resultado = { erro?: string; aviso?: string };
 export type AvisoGlobal = { titulo: string; texto: string; nota?: string; irPara?: string };
 
@@ -49,7 +49,16 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase) return;
     const ler = (u: { email?: string | null; user_metadata?: Record<string, unknown> } | null | undefined) =>
-      setUsuario(u ? { nome: primeiroNome(u.user_metadata, u.email), nomeCompleto: nomeCompleto(u.user_metadata, u.email), email: u.email ?? null } : null);
+      setUsuario(
+        u
+          ? {
+              nome: primeiroNome(u.user_metadata, u.email),
+              nomeCompleto: nomeCompleto(u.user_metadata, u.email),
+              email: u.email ?? null,
+              foto: u.user_metadata?.foto_removida === true ? null : fotoDoProvedor(u.user_metadata),
+            }
+          : null,
+      );
     supabase.auth.getSession().then(({ data }) => ler(data.session?.user));
     const { data } = supabase.auth.onAuthStateChange((evento, sessao) => {
       ler(sessao?.user);
@@ -63,7 +72,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   const origem = () => window.location.origin;
 
   const simular = useCallback((nome = "membro"): Resultado => {
-    setUsuario({ nome, nomeCompleto: nome, email: null });
+    setUsuario({ nome, nomeCompleto: nome, email: null, foto: null });
     setModal(null);
     return {};
   }, []);

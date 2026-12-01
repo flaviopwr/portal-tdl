@@ -16,19 +16,20 @@ export function Simbolos() {
           <line x1="8" y1="4" x2="8" y2="94" stroke="#C9A54E" strokeWidth="4" strokeLinecap="round" />
           <path d="M10,8 L146,46 L10,84 Z" fill="#C9A54E" />
           <path d="M18,18 L128,46 L18,74 Z" fill="none" stroke="#0B1F3A" strokeWidth="1.5" />
-          <text x="50" y="58" textAnchor="middle" fontFamily="Bebas Neue, sans-serif" fontSize="30" fill="#0B1F3A">TdL</text>
-          <rect x="82" y="50" width="6" height="10" fill="#0B1F3A" />
-          <rect x="92" y="44" width="6" height="14" fill="#0B1F3A" />
-          <rect x="102" y="40" width="6" height="12" fill="#0B1F3A" />
+          <text x="39" y="58" textAnchor="middle" fontFamily="Bebas Neue, sans-serif" fontSize="30" fill="#0B1F3A">TdL</text>
+          <rect x="64" y="50" width="6" height="10" fill="#0B1F3A" />
+          <rect x="74" y="44" width="6" height="14" fill="#0B1F3A" />
+          <rect x="84" y="40" width="6" height="12" fill="#0B1F3A" />
         </symbol>
-        <path id="ring" d="M80,80 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0" />
+        <path id="ring-topo" d="M25,80 A55,55 0 0,1 135,80" />
         <symbol id="crest" viewBox="0 0 160 160">
           <circle cx="80" cy="80" r="76" fill="none" stroke="#C9A54E" strokeWidth="3" />
           <circle cx="80" cy="80" r="70" fill="none" stroke="#C9A54E" strokeWidth="1.5" strokeDasharray="3 3" />
           <circle cx="80" cy="80" r="46" fill="none" stroke="#C9A54E" strokeWidth="1.5" />
-          <text fontFamily="Inter, sans-serif" fontSize="11" fontWeight="600" letterSpacing="2.6" fill="#C9A54E">
-            <textPath href="#ring">TIO DA LANCHA ★ RELATÓRIO SEMANAL ★</textPath>
+          <text fontFamily="Inter, sans-serif" fontSize="11" fontWeight="600" letterSpacing="1.8" fill="#C9A54E">
+            <textPath href="#ring-topo" startOffset="50%" textAnchor="middle">TIO DA LANCHA CLUB</textPath>
           </text>
+          <text x="80" y="142" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="12" fill="#C9A54E">★</text>
           <circle cx="80" cy="47" r="5" fill="none" stroke="#F4F1E8" strokeWidth="2.5" />
           <line x1="68" y1="57" x2="92" y2="57" stroke="#F4F1E8" strokeWidth="3" strokeLinecap="round" />
           <line x1="80" y1="52" x2="80" y2="112" stroke="#F4F1E8" strokeWidth="1.6" />

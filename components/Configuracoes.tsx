@@ -105,6 +105,7 @@ export function Configuracoes({ dados }: { dados: DadosIniciais }) {
     if (supabase) {
       const { error } = await supabase.from("perfis").update({ foto_removida: remover, atualizado_em: new Date().toISOString() }).eq("id", dados.id);
       if (error) return setStatus({ texto: "Não foi possível mudar a foto agora.", ok: false });
+      await supabase.auth.updateUser({ data: { foto_removida: remover } }); // atualiza a foto do cabeçalho
     }
     setFotoRemovida(remover);
   }
