@@ -129,6 +129,14 @@ Desde 2026, a API do X é **paga por uso**, sem plano grátis: é preciso compra
 - **No computador:** as mesmas variáveis no `.env.local` e `npm run dev`.
 - O `CRON_SECRET` é enviado pela própria Vercel quando roda a tarefa diária; quem chamar `/api/manter-ativo` sem ele recebe erro 401.
 
+## Perfil e exclusão de conta ✓ (30/11/2026)
+
+- Depois do login, o círculo com a inicial (canto direito do cabeçalho) abre o menu com o nome completo, **Configurações** e **Sair**.
+- **Configurações** (`/conta/configuracoes`): foto do Google (remover ou voltar a usar), nome, e-mail (só leitura) e campos opcionais: telefone, ano de nascimento (18+), principal corretora, faixa de valor investido, estado e cidade.
+- **Excluir conta**: confirmação e, em seguida, a função `excluir_minha_conta()` do banco apaga o usuário do login, o perfil, as sessões e os registros de login. Aparece o aviso "A remoção foi concluída com sucesso".
+- Depende do SQL `supabase/migracoes/0002_perfil_configuracoes.sql` (executado em 30/11).
+- O nome editado em Configurações fica em `nome_portal` nos dados do usuário, para o Google não sobrescrever a cada login.
+
 ## Como o portal protege o conteúdo
 
 - Para quem não entrou, as páginas **Notícias**, **Estratégia** e **Busca** são montadas no servidor só com os títulos e o aviso "Entre ou crie sua conta grátis para ler". Os resumos e os links nem saem do servidor.

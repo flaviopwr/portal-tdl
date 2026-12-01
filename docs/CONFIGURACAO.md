@@ -77,7 +77,7 @@ Encaminhamento de domínio da GoDaddy desligado. O https é emitido pela Vercel.
 
 - Organização `Tio da Lancha`, plano **Free**; projeto `portal-tdl`, região **South America (São Paulo)**, Data API ligada.
 - SQL `supabase/migracoes/0001_perfis.sql` executado: tabela `perfis` com segurança por linha e criação automática do perfil no cadastro.
-- SQL `supabase/migracoes/0002_perfil_configuracoes.sql` (30/11, **rodar no SQL Editor**): campos opcionais do perfil (telefone, ano de nascimento, corretora, faixa de valor investido, estado, cidade, foto removida), permissão de edição só desses campos e a função `excluir_minha_conta()`, usada pelo botão Excluir conta (apaga o usuário do login, o perfil, as sessões e os registros de login).
+- SQL `supabase/migracoes/0002_perfil_configuracoes.sql` ✓ executado em 30/11: campos opcionais do perfil (telefone, ano de nascimento, corretora, faixa de valor investido, estado, cidade, foto removida), permissão de edição só desses campos e a função `excluir_minha_conta()`, usada pelo botão Excluir conta (apaga o usuário do login, o perfil, as sessões e os registros de login).
 - *Authentication › URL Configuration*: Site URL `https://tiodalanchaclub.com.br`; Redirect URLs `https://tiodalanchaclub.com.br/**` e `https://portal-tdl.vercel.app/**`.
 - *Sign In / Providers*: **Google** ligado; Facebook e X desligados; e-mail ligado no Supabase, mas escondido no popup até o SMTP próprio.
 - A senha do banco e a *secret key* (`sb_secret_…`) não são usadas pelo portal; ficam só com o dono.
@@ -100,6 +100,7 @@ Encaminhamento de domínio da GoDaddy desligado. O https é emitido pela Vercel.
 | 30/11 10:10 | `tiodalanchaclub.com.br` e `www` com https | ok |
 | 30/11 17:06 | Login simulado desligado; Notícias fechada para visitantes ("Entre ou crie sua conta grátis para ler") | ok |
 | 30/11 17:06 | `/api/manter-ativo` consulta o banco | ok (`"ok":true`) |
+| 30/11 21:20 | Menu do perfil, Configurações (salvar) e Excluir conta, com conta Google real | ok (confirmado pelo dono) |
 | 30/11 17:15 | `/api/manter-ativo` sem o segredo, depois do redeploy | recusado (erro 4xx): `CRON_SECRET` ativo |
 
 ## Se um segredo vazar
