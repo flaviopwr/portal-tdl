@@ -6,12 +6,26 @@ export function proximoSeguro(next: string | null | undefined, padrao = "/"): st
   return next;
 }
 
-/** Primeiro nome para o cabeçalho, a partir dos dados do Supabase. */
-export function primeiroNome(meta: Record<string, unknown> | undefined, email?: string | null): string {
-  const bruto = [meta?.nome, meta?.full_name, meta?.name, meta?.user_name].find((v) => typeof v === "string" && v.trim()) as string | undefined;
-  if (bruto) return bruto.trim().split(/\s+/)[0];
+/**
+ * Nome completo do membro, a partir dos dados do Supabase.
+ * `nome_portal` é o nome editado em Configurações (o Google não sobrescreve esse campo a cada login).
+ */
+export function nomeCompleto(meta: Record<string, unknown> | undefined, email?: string | null): string {
+  const bruto = [meta?.nome_portal, meta?.nome, meta?.full_name, meta?.name, meta?.user_name].find((v) => typeof v === "string" && v.trim()) as string | undefined;
+  if (bruto) return bruto.trim().replace(/\s+/g, " ");
   if (email) return email.split("@")[0];
   return "membro";
+}
+
+/** Primeiro nome, a partir dos dados do Supabase. */
+export function primeiroNome(meta: Record<string, unknown> | undefined, email?: string | null): string {
+  return nomeCompleto(meta, email).split(" ")[0];
+}
+
+/** Endereço da foto do perfil enviada pelo Google (ou outro provedor), se houver. */
+export function fotoDoProvedor(meta: Record<string, unknown> | undefined): string | null {
+  const url = [meta?.avatar_url, meta?.picture].find((v) => typeof v === "string" && v.startsWith("https://")) as string | undefined;
+  return url ?? null;
 }
 
 const MENSAGENS: [RegExp, string][] = [

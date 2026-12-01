@@ -24,7 +24,7 @@ A inscrição é gratuita, e você pode usar sua conta em quantos dispositivos q
 - Informe dados verdadeiros e mantenha seu acesso em segurança.
 - A conta é **pessoal e intransferível**: cada pessoa pode ter uma única conta, e não é permitido compartilhar o login, ceder a conta ou criar várias contas para a mesma pessoa.
 - Você responde pelo que for feito com a sua conta. Se perceber acesso estranho ou uso indevido, avise na hora pelo e-mail de contato.
-- Você pode pedir a exclusão da sua conta a qualquer momento (veja a [Política de privacidade](/privacidade)).
+- Você pode editar seus dados e excluir sua conta a qualquer momento na página Configurações, no menu do perfil (veja também a [Política de privacidade](/privacidade)).
 
 ## 4. Conteúdo educacional, não é recomendação de investimento
 

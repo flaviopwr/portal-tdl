@@ -77,6 +77,7 @@ Encaminhamento de domínio da GoDaddy desligado. O https é emitido pela Vercel.
 
 - Organização `Tio da Lancha`, plano **Free**; projeto `portal-tdl`, região **South America (São Paulo)**, Data API ligada.
 - SQL `supabase/migracoes/0001_perfis.sql` executado: tabela `perfis` com segurança por linha e criação automática do perfil no cadastro.
+- SQL `supabase/migracoes/0002_perfil_configuracoes.sql` (30/11, **rodar no SQL Editor**): campos opcionais do perfil (telefone, ano de nascimento, corretora, faixa de valor investido, estado, cidade, foto removida), permissão de edição só desses campos e a função `excluir_minha_conta()`, usada pelo botão Excluir conta (apaga o usuário do login, o perfil, as sessões e os registros de login).
 - *Authentication › URL Configuration*: Site URL `https://tiodalanchaclub.com.br`; Redirect URLs `https://tiodalanchaclub.com.br/**` e `https://portal-tdl.vercel.app/**`.
 - *Sign In / Providers*: **Google** ligado; Facebook e X desligados; e-mail ligado no Supabase, mas escondido no popup até o SMTP próprio.
 - A senha do banco e a *secret key* (`sb_secret_…`) não são usadas pelo portal; ficam só com o dono.

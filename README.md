@@ -84,10 +84,11 @@ Publicado na Vercel a partir deste repositório: cada envio à `main` vai ao ar 
 ```
 app/                 páginas (início, notícias, mercado, estratégia, busca)
 app/auth/            retorno do login (Google, X, Facebook) e links de e-mail
-app/conta/           criar nova senha
+app/conta/           configurações do perfil (com excluir conta) e criar nova senha
 app/api/manter-ativo tarefa diária que evita a pausa do Supabase grátis
 middleware.ts        renova a sessão a cada visita
-supabase/migracoes/  SQL da tabela de perfis (rodar uma vez no Supabase)
+supabase/migracoes/  SQL do banco (rodar cada arquivo uma vez no Supabase, em ordem)
+public/municipios/   cidades de cada estado (IBGE), para o campo Cidade
 docs/GUIA-LOGIN.md   passo a passo do Supabase, Google, e-mail, Facebook e X
 docs/CONFIGURACAO.md configuração de produção (sem segredos)
 components/          cabeçalho, rodapé, popup de login, ticker, cartões

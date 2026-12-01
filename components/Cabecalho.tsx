@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MenuPerfil } from "./MenuPerfil";
 import { useSessao } from "./Sessao";
 
 const MENU = [
@@ -13,7 +14,7 @@ const MENU = [
 
 export function Cabecalho() {
   const caminho = usePathname();
-  const { membro, usuario, abrirLogin, sair } = useSessao();
+  const { membro, abrirLogin } = useSessao();
   const [aberto, setAberto] = useState(false);
   useEffect(() => setAberto(false), [caminho]);
 
@@ -31,15 +32,10 @@ export function Cabecalho() {
               {m.rotulo}
             </Link>
           ))}
-          {membro ? (
-            <>
-              <span className="who">Olá, {usuario?.nome ?? "membro"}</span>
-              <button type="button" className="pill ghost" onClick={sair}>Sair</button>
-            </>
-          ) : (
-            <button type="button" className="pill" onClick={() => abrirLogin("entrar")}>Entrar</button>
-          )}
         </nav>
+        <div className="acoes">
+          {membro ? <MenuPerfil /> : <button type="button" className="pill" onClick={() => abrirLogin("entrar")}>Entrar</button>}
+        </div>
         <button
           type="button"
           className="burger"

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { primeiroNome, traduzirErro } from "@/lib/auth-util";
+import { nomeCompleto, primeiroNome, traduzirErro } from "@/lib/auth-util";
 import { authConfigurada } from "@/lib/supabase/config";
 import { criarClienteNavegador } from "@/lib/supabase/cliente";
 
@@ -14,8 +14,9 @@ import { criarClienteNavegador } from "@/lib/supabase/cliente";
 export type Aba = "entrar" | "criar";
 import type { Provedor } from "@/lib/supabase/config";
 export type { Provedor };
-type Usuario = { nome: string; email: string | null } | null;
+type Usuario = { nome: string; nomeCompleto: string; email: string | null } | null;
 type Resultado = { erro?: string; aviso?: string };
+export type AvisoGlobal = { titulo: string; texto: string; nota?: string; irPara?: string };
 
 type Sessao = {
   modo: "real" | "simulado";
@@ -29,6 +30,9 @@ type Sessao = {
   entrarCom: (p: Provedor) => Promise<Resultado>;
   recuperarSenha: (email: string) => Promise<Resultado>;
   sair: () => Promise<void>;
+  aviso: AvisoGlobal | null;
+  mostrarAviso: (a: AvisoGlobal) => void;
+  fecharAviso: () => void;
 };
 
 const Ctx = createContext<Sessao | null>(null);
@@ -38,11 +42,14 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   const supabase = useMemo(() => (authConfigurada ? criarClienteNavegador() : null), []);
   const [usuario, setUsuario] = useState<Usuario>(null);
   const [modal, setModal] = useState<Aba | null>(null);
+  const [aviso, setAviso] = useState<AvisoGlobal | null>(null);
+  const mostrarAviso = useCallback((a: AvisoGlobal) => setAviso(a), []);
+  const fecharAviso = useCallback(() => setAviso(null), []);
 
   useEffect(() => {
     if (!supabase) return;
     const ler = (u: { email?: string | null; user_metadata?: Record<string, unknown> } | null | undefined) =>
-      setUsuario(u ? { nome: primeiroNome(u.user_metadata, u.email), email: u.email ?? null } : null);
+      setUsuario(u ? { nome: primeiroNome(u.user_metadata, u.email), nomeCompleto: nomeCompleto(u.user_metadata, u.email), email: u.email ?? null } : null);
     supabase.auth.getSession().then(({ data }) => ler(data.session?.user));
     const { data } = supabase.auth.onAuthStateChange((evento, sessao) => {
       ler(sessao?.user);
@@ -56,7 +63,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   const origem = () => window.location.origin;
 
   const simular = useCallback((nome = "membro"): Resultado => {
-    setUsuario({ nome, email: null });
+    setUsuario({ nome, nomeCompleto: nome, email: null });
     setModal(null);
     return {};
   }, []);
@@ -113,7 +120,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   );
 
   const sair = useCallback(async () => {
-    if (supabase) await supabase.auth.signOut();
+    if (supabase) await supabase.auth.signOut({ scope: "local" });
     setUsuario(null);
     router.refresh();
   }, [supabase, router]);
@@ -131,8 +138,11 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
       entrarCom,
       recuperarSenha,
       sair,
+      aviso,
+      mostrarAviso,
+      fecharAviso,
     }),
-    [supabase, usuario, modal, abrirLogin, fecharLogin, entrarComEmail, criarConta, entrarCom, recuperarSenha, sair],
+    [supabase, usuario, modal, abrirLogin, fecharLogin, entrarComEmail, criarConta, entrarCom, recuperarSenha, sair, aviso, mostrarAviso, fecharAviso],
   );
   return <Ctx.Provider value={v}>{children}</Ctx.Provider>;
 }

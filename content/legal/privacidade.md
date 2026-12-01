@@ -26,8 +26,9 @@ Esta Política vale para todo o portal tiodalanchaclub.com.br. Ela não vale par
 | Data e hora em que você aceitou estes Termos e esta Política | Registrada no cadastro |
 | Senha (só no cadastro por e-mail) | Guardada pelo nosso fornecedor de login em formato criptografado (hash); nós nunca temos acesso a ela |
 | Datas de criação da conta e do último acesso, endereço IP e navegador usados no login | Registrados pelo nosso fornecedor de login, para segurança |
+| **Opcionais:** telefone, ano de nascimento, principal corretora, faixa de valor investido, estado e cidade | Informados por você na página Configurações, só se quiser |
 
-Não pedimos CPF, endereço, telefone ou dados financeiros, e não tratamos dados pessoais sensíveis.
+Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do valor investido guardamos só a **faixa** que você escolher (por exemplo, "de R$ 50 mil a R$ 200 mil"), nunca o valor exato. Os campos opcionais podem ser apagados a qualquer momento em Configurações.
 
 ## 3. Para que usamos e com que base legal
 
@@ -38,6 +39,7 @@ Não pedimos CPF, endereço, telefone ou dados financeiros, e não tratamos dado
 | Proteger o portal e as contas contra fraudes e abusos (registros de acesso e de login) | Legítimo interesse (art. 7º, IX) |
 | Cookies estritamente necessários para manter você conectado | Legítimo interesse (art. 7º, IX) |
 | Enviar e-mails sobre a sua conta (confirmação de cadastro e troca de senha), quando o cadastro por e-mail estiver disponível | Execução do contrato (art. 7º, V) |
+| Guardar os dados opcionais do perfil, falar com você pelo telefone sobre a sua conta (se você informar) e conhecer, de forma agregada, o perfil dos membros para planejar os conteúdos do portal | Consentimento (art. 7º, I): você escolhe preencher e pode apagar quando quiser |
 
 Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
 
@@ -45,11 +47,11 @@ Não vendemos seus dados, não os usamos para publicidade e não criamos perfis 
 
 Quando você escolhe **Entrar com Google**, o Google nos envia, com a sua autorização, apenas os dados básicos dos escopos `openid`, `email` e `profile`: **nome, e-mail, foto do perfil e identificador da conta Google**. Não temos acesso à sua senha do Google, aos seus e-mails, arquivos, contatos ou agenda.
 
-- **Uso:** só para criar sua conta, fazer o seu login e mostrar seu nome no portal.
+- **Uso:** só para criar sua conta, fazer o seu login, mostrar seu nome no portal e sua foto na página Configurações (você pode remover a foto ali).
 - **O que não fazemos:** não usamos esses dados para publicidade, não os vendemos, não os repassamos a terceiros para outros fins e não os usamos para treinar modelos de inteligência artificial.
 - **Compartilhamento:** só com os fornecedores que fazem o portal funcionar (item 6) ou quando a lei exigir.
 - **Segurança:** os dados trafegam por conexão segura (https) e ficam guardados com criptografia, com acesso restrito ao responsável pelo portal.
-- **Guarda e exclusão:** enquanto sua conta existir. Para excluir, escreva para **[flaviopwr@gmail.com](mailto:flaviopwr@gmail.com)**; apagamos em até 30 dias. Você também pode tirar a permissão do portal a qualquer momento em myaccount.google.com/permissions.
+- **Guarda e exclusão:** enquanto sua conta existir. Para excluir, use **Configurações › Excluir conta** (a exclusão é imediata) ou escreva para **[flaviopwr@gmail.com](mailto:flaviopwr@gmail.com)** (apagamos em até 30 dias). Você também pode tirar a permissão do portal a qualquer momento em myaccount.google.com/permissions.
 - O uso de informações recebidas das APIs do Google segue a Política de Dados do Usuário dos Serviços de API do Google, incluindo os requisitos de Uso Limitado.
 
 ## 5. Cookies
@@ -78,9 +80,10 @@ Também podemos compartilhar dados quando a lei exigir ou por ordem de autoridad
 
 ## 7. Por quanto tempo guardamos
 
-- **Dados da conta:** enquanto a conta existir. Depois do seu pedido de exclusão, apagamos os dados em até 30 dias.
-- **Registros técnicos e de login:** pelo prazo definido pelos fornecedores, em geral poucos dias.
-- Podemos guardar por mais tempo o mínimo necessário para cumprir a lei ou nos defender em processos, como o registro do seu aceite dos Termos.
+- **Dados da conta e do perfil:** enquanto a conta existir. Em **Configurações › Excluir conta**, a conta, o perfil (inclusive os dados opcionais e a data do aceite) e os registros de login ligados a ela são apagados na hora. Se preferir pedir por e-mail, apagamos em até 30 dias.
+- **Dados opcionais do perfil:** até você apagá-los em Configurações ou excluir a conta.
+- **Registros técnicos de acesso da hospedagem:** pelo prazo definido pelo fornecedor, em geral poucos dias.
+- Cópias de segurança mantidas pelos fornecedores são apagadas nos ciclos normais deles.
 
 ## 8. Seus direitos
 
@@ -91,11 +94,12 @@ Pela LGPD (art. 18), você pode pedir a qualquer momento:
 - anonimização, bloqueio ou eliminação de dados desnecessários ou tratados em desacordo com a lei;
 - portabilidade dos seus dados;
 - eliminação dos seus dados e exclusão da conta;
+- revogação do consentimento para os dados opcionais (basta apagá-los);
 - informação sobre com quem compartilhamos seus dados;
 - revisão de decisões automatizadas (o portal não toma decisões automatizadas sobre você);
 - oposição a um tratamento que você considere irregular.
 
-Para exercer seus direitos, escreva para **[flaviopwr@gmail.com](mailto:flaviopwr@gmail.com)** a partir do e-mail da sua conta. Respondemos em até 15 dias. Você também pode apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD), em gov.br/anpd.
+Você mesmo pode ver e corrigir seus dados, apagar os opcionais e excluir sua conta na página **Configurações** (menu do perfil, no canto superior direito). Para os demais direitos, escreva para **[flaviopwr@gmail.com](mailto:flaviopwr@gmail.com)** a partir do e-mail da sua conta. Respondemos em até 15 dias. Você também pode apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD), em gov.br/anpd.
 
 ## 9. Segurança
 
