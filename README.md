@@ -53,6 +53,9 @@ Sem uma chave, ou se uma fonte cair, o bloco correspondente mostra o fechamento 
 | Altas e baixas | brapi `/api/quote/list` + carteira do Ibovespa da B3 | a cada 30 min | Plano grátis da brapi tem cerca de 30 min de atraso. Só entram ações da carteira do Ibovespa. |
 | Carteira do Ibovespa | B3 (carteira do dia) | 1 vez por dia | Se a B3 não responder, usa a lista gravada em `lib/carteira-ibovespa.json` (76 ações, set–dez/2026). Atualize essa lista em janeiro, maio e setembro. |
 | Tesouro Direto | CSV oficial do Tesouro Transparente (~14 MiB) | a cada 6 h | O arquivo sai uma vez por dia, com as taxas da manhã. O site guarda só o resultado (poucos KB). O arquivo traz taxa também de títulos que saíram de venda, por isso o site mostra só a lista `TESOURO_PREFERIDOS` (`lib/fontes/leitores.ts`); atualize em janeiro. Se a lista ficar velha, cada tipo aparece com os vencimentos mais longos. |
+| Portfolio: ações e ETFs | brapi `/api/quote/list`, todas as páginas (sem token) | a cada 30 min | Preço de qualquer código da B3. |
+| Portfolio: cripto | CoinGecko `simple/price` (sem chave; `COINGECKO_DEMO_KEY` opcional) | a cada 10 min | 25 criptos em reais; a CoinGecko exige citar a fonte (o link aparece na sessão Cripto). |
+| Portfolio: Tesouro | o mesmo CSV do Tesouro | a cada 6 h | Preço de resgate (PU de venda) de todos os títulos do dia. |
 | Notícias | RSS do InfoMoney (feed geral, filtrado pelas categorias de mercado) e de Mercados do Money Times | a cada 15 min | Mostra título, resumo do portal e link para a matéria original. Loterias, futebol e afins ficam de fora. |
 
 O navegador do visitante **nunca** chama essas fontes: o servidor busca, guarda em cache e entrega a página pronta. Isso protege as chaves, respeita os limites gratuitos e deixa o site rápido.
@@ -85,6 +88,7 @@ Publicado na Vercel a partir deste repositório: cada envio à `main` vai ao ar 
 app/                 páginas (início, notícias, mercado, estratégia, busca)
 app/auth/            retorno do login (Google, X, Facebook) e links de e-mail
 app/conta/           configurações do perfil (com excluir conta) e criar nova senha
+app/portfolio/       carteira do membro (login obrigatório)
 app/api/manter-ativo tarefa diária que evita a pausa do Supabase grátis
 middleware.ts        renova a sessão a cada visita
 supabase/migracoes/  SQL do banco (rodar cada arquivo uma vez no Supabase, em ordem)

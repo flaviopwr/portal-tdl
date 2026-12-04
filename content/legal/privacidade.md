@@ -1,4 +1,4 @@
-*Última atualização: 01/12/2026*
+*Última atualização: 04/12/2026*
 
 Esta Política explica quais dados pessoais o portal Tio da Lancha (tiodalanchaclub.com.br) trata, para quê, com quem compartilha e quais são os seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
 
@@ -27,6 +27,7 @@ Esta Política vale para todo o portal tiodalanchaclub.com.br. Ela não vale par
 | Senha (só no cadastro por e-mail) | Guardada pelo nosso fornecedor de login em formato criptografado (hash); nós nunca temos acesso a ela |
 | Datas de criação da conta e do último acesso, endereço IP e navegador usados no login | Registrados pelo nosso fornecedor de login, para segurança |
 | **Opcionais:** telefone, ano de nascimento, principal corretora, faixa de valor investido, estado e cidade | Informados por você na página Configurações, só se quiser |
+| **Carteira do Portfolio:** ativos, quantidades e preços médios que você cadastrar | Informados por você na página Portfolio, só se quiser usar |
 
 Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do valor investido guardamos só a **faixa** que você escolher (por exemplo, "de R$ 50 mil a R$ 200 mil"), nunca o valor exato. Os campos opcionais podem ser apagados a qualquer momento em Configurações.
 
@@ -39,9 +40,10 @@ Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do val
 | Proteger o portal e as contas contra fraudes e abusos (registros de acesso e de login) | Legítimo interesse (art. 7º, IX) |
 | Cookies estritamente necessários para manter você conectado | Legítimo interesse (art. 7º, IX) |
 | Enviar e-mails sobre a sua conta (confirmação de cadastro e troca de senha), quando o cadastro por e-mail estiver disponível | Execução do contrato (art. 7º, V) |
+| Guardar a sua carteira e calcular saldos e variações com os preços do dia, para mostrar só a você na página Portfolio | Execução do contrato (art. 7º, V): é o serviço que você escolhe usar |
 | Guardar os dados opcionais do perfil, falar com você pelo telefone sobre a sua conta (se você informar) e conhecer, de forma agregada, o perfil dos membros para planejar os conteúdos do portal | Consentimento (art. 7º, I): você escolhe preencher e pode apagar quando quiser |
 
-Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
+Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. A sua carteira do Portfolio é visível só para você: não a usamos para recomendar ativos, não a compartilhamos e não a usamos em estatísticas. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
 
 ## 4. Dados da sua conta Google
 
@@ -60,7 +62,7 @@ O portal usa apenas **cookies estritamente necessários**: os cookies de sessão
 
 Não usamos cookies de publicidade, de redes sociais nem de análise de audiência. Por isso, o portal não exibe aviso para aceitar cookies. Se um dia passarmos a usar cookies que não sejam necessários, vamos pedir o seu consentimento antes.
 
-As fontes de texto e todo o conteúdo do portal são servidos pelo próprio portal. As cotações e as notícias são buscadas pelos nossos servidores, e o seu navegador não se conecta a essas fontes.
+As fontes de texto e todo o conteúdo do portal são servidos pelo próprio portal. As cotações (inclusive as usadas no Portfolio) e as notícias são buscadas pelos nossos servidores, sem enviar nenhum dado seu às fontes, e o seu navegador não se conecta a elas.
 
 ## 6. Com quem compartilhamos
 
@@ -82,6 +84,7 @@ Também podemos compartilhar dados quando a lei exigir ou por ordem de autoridad
 
 - **Dados da conta e do perfil:** enquanto a conta existir. Em **Configurações › Excluir conta**, a conta, o perfil (inclusive os dados opcionais e a data do aceite) e os registros de login ligados a ela são apagados na hora. Se preferir pedir por e-mail, apagamos em até 30 dias.
 - **Dados opcionais do perfil:** até você apagá-los em Configurações ou excluir a conta.
+- **Carteira do Portfolio:** até você remover o ativo ou excluir a conta (a exclusão da conta apaga a carteira inteira na hora).
 - **Registros técnicos de acesso da hospedagem:** pelo prazo definido pelo fornecedor, em geral poucos dias.
 - Cópias de segurança mantidas pelos fornecedores são apagadas nos ciclos normais deles.
 

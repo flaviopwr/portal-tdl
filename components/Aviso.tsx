@@ -17,7 +17,7 @@ export function Aviso({ titulo, perigoso, aoFechar, children }: { titulo: string
   function teclado(e: React.KeyboardEvent) {
     if (e.key === "Escape") aoFechar();
     if (e.key !== "Tab" || !caixa.current) return;
-    const f = [...caixa.current.querySelectorAll<HTMLElement>("button:not([disabled]),a[href]")];
+    const f = [...caixa.current.querySelectorAll<HTMLElement>("button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled])")];
     if (!f.length) return;
     if (e.shiftKey && document.activeElement === f[0]) {
       e.preventDefault();

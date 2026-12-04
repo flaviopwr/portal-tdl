@@ -101,7 +101,7 @@ export function montarRankings(lista: AcaoLista[], carteira: Map<string, string>
 
 /* ---------------- Tesouro Transparente: precotaxatesourodireto.csv ---------------- */
 
-type LinhaTesouro = { tipo: string; vencimento: string; taxaCompra: number };
+type LinhaTesouro = { tipo: string; vencimento: string; taxaCompra: number; puVenda: number; puBase: number };
 
 /** Lê o CSV inteiro e devolve só as linhas da data-base mais recente. */
 export function lerCsvTesouro(texto: string): { dataBase: string; linhas: LinhaTesouro[] } {
@@ -112,6 +112,8 @@ export function lerCsvTesouro(texto: string): { dataBase: string; linhas: LinhaT
   const iVenc = col("data vencimento");
   const iBase = col("data base");
   const iTaxa = col("taxa compra manha", "taxa compra");
+  const iPuVenda = col("pu venda manha", "pu venda");
+  const iPuBase = col("pu base manha", "pu base");
   if ([iTipo, iVenc, iBase, iTaxa].some((i) => i < 0)) throw new Error("Tesouro: cabeçalho do CSV não reconhecido");
 
   let maior = "";
@@ -129,7 +131,13 @@ export function lerCsvTesouro(texto: string): { dataBase: string; linhas: LinhaT
       porData.clear();
     }
     const arr = porData.get(base) ?? [];
-    arr.push({ tipo: (c[iTipo] ?? "").trim(), vencimento: venc, taxaCompra: numeroBR(c[iTaxa] ?? "") });
+    arr.push({
+      tipo: (c[iTipo] ?? "").trim(),
+      vencimento: venc,
+      taxaCompra: numeroBR(c[iTaxa] ?? ""),
+      puVenda: iPuVenda >= 0 ? numeroBR(c[iPuVenda] ?? "") : NaN,
+      puBase: iPuBase >= 0 ? numeroBR(c[iPuBase] ?? "") : NaN,
+    });
     porData.set(base, arr);
   }
   if (!maior) throw new Error("Tesouro: CSV sem linhas válidas");
@@ -184,6 +192,66 @@ export function selecionarPrincipais(linhas: LinhaTesouro[], preferidos: string[
   if (escolhidos.length === 0) throw new Error("Tesouro: nenhum título principal à venda na data mais recente");
   const ordem = TIPOS.map((t) => t.tipo);
   return escolhidos.sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo) || a.vencimento.localeCompare(b.vencimento));
+}
+
+/* ---------------- Portfolio: catálogo de títulos, lista completa da B3 e cripto ---------------- */
+
+export type TituloCatalogo = { id: string; nome: string; vencimento: string; pu: number };
+
+/** Nome que o investidor reconhece: "Tesouro IPCA+ 2035", "Tesouro Renda+ 2065" (vence em 2084). */
+export function nomeTitulo(tipo: string, vencimento: string): string {
+  const ano = Number(vencimento.slice(0, 4));
+  const t = normalizar(tipo);
+  if (t.startsWith("tesouro renda+")) return `Tesouro Renda+ ${ano - 19}`;
+  if (t.startsWith("tesouro educa+")) return `Tesouro Educa+ (vence em ${vencimento.slice(8, 10)}/${vencimento.slice(5, 7)}/${ano})`;
+  return `${tipo.trim()} ${ano}`;
+}
+
+/** Todos os títulos do arquivo do dia, com o preço de resgate (PU de venda), para valorizar a carteira. */
+export function catalogoTesouro(linhas: LinhaTesouro[]): TituloCatalogo[] {
+  return linhas
+    .map((l) => {
+      const pu = Number.isFinite(l.puVenda) && l.puVenda > 0 ? l.puVenda : l.puBase;
+      return { id: `${l.tipo.trim()}|${l.vencimento}`, nome: nomeTitulo(l.tipo, l.vencimento), vencimento: l.vencimento, pu };
+    })
+    .filter((t) => Number.isFinite(t.pu) && t.pu > 0)
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR") || a.vencimento.localeCompare(b.vencimento));
+}
+
+export type AtivoB3 = { ticker: string; nome: string; preco: number; variacaoDia: number | null; tipo: string; subTipo: string };
+
+/** Uma página de GET https://brapi.dev/api/quote/list (ações, FIIs, BDRs e ETFs). */
+export function lerBrapiPagina(json: unknown): { ativos: AtivoB3[]; temMais: boolean } {
+  const j = json as { stocks?: unknown; hasNextPage?: boolean };
+  if (!Array.isArray(j?.stocks)) throw new Error("brapi: resposta sem 'stocks'");
+  const ativos: AtivoB3[] = [];
+  for (const it of j.stocks as Record<string, unknown>[]) {
+    const ticker = typeof it.stock === "string" ? it.stock.trim().toUpperCase() : "";
+    const preco = typeof it.close === "number" ? it.close : NaN;
+    if (!/^[A-Z0-9]{4,7}$/.test(ticker) || !Number.isFinite(preco) || preco <= 0) continue;
+    ativos.push({
+      ticker,
+      nome: typeof it.name === "string" ? it.name : ticker,
+      preco,
+      variacaoDia: typeof it.change === "number" ? it.change : null,
+      tipo: typeof it.type === "string" ? it.type : "",
+      subTipo: typeof it.subType === "string" ? it.subType : "",
+    });
+  }
+  return { ativos, temMais: j.hasNextPage === true };
+}
+
+/** GET https://api.coingecko.com/api/v3/simple/price?ids=…&vs_currencies=brl&include_24hr_change=true */
+export function lerCoinGecko(json: unknown): Map<string, { preco: number; variacaoDia: number | null }> {
+  if (!json || typeof json !== "object") throw new Error("CoinGecko: resposta vazia");
+  const m = new Map<string, { preco: number; variacaoDia: number | null }>();
+  for (const [id, v] of Object.entries(json as Record<string, Record<string, unknown>>)) {
+    const preco = typeof v?.brl === "number" ? v.brl : NaN;
+    if (!Number.isFinite(preco) || preco <= 0) continue;
+    m.set(id, { preco, variacaoDia: typeof v.brl_24h_change === "number" ? v.brl_24h_change : null });
+  }
+  if (m.size === 0) throw new Error("CoinGecko: nenhum preço em reais");
+  return m;
 }
 
 /* ---------------- RSS (InfoMoney, Money Times) ---------------- */

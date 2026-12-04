@@ -1,6 +1,10 @@
 import { unstable_cache } from "next/cache";
 import { modo, buscarJson, buscarTexto } from "./fontes/rede";
-import { lerBrapiLista, lerCarteiraB3, lerCsvTesouro, lerHgFinance, lerRss, montarRankings, selecionarPrincipais } from "./fontes/leitores";
+import {
+  catalogoTesouro, lerBrapiLista, lerBrapiPagina, lerCarteiraB3, lerCoinGecko, lerCsvTesouro, lerHgFinance, lerRss, montarRankings, selecionarPrincipais,
+  type AtivoB3, type TituloCatalogo,
+} from "./fontes/leitores";
+import { CRIPTOS } from "./portfolio";
 import { noticiasExemplo, rankingsExemplo, tesouroExemplo, tickerExemplo } from "./exemplo";
 import type { Noticia, Noticias, Rankings, Tesouro, Ticker } from "./tipos";
 import CARTEIRA_RESERVA from "./carteira-ibovespa.json";
@@ -15,6 +19,8 @@ export const CACHE = {
   carteira: 86400, // a carteira do Ibovespa muda a cada 4 meses
   tesouro: 21600, // o CSV oficial sai uma vez por dia
   noticias: 900,
+  ativosB3: 1800, // portfolio: lista completa da B3 (ações, FIIs, BDRs, ETFs)
+  cripto: 600, // CoinGecko sem chave: poucas chamadas por minuto
 };
 
 const agora = () => new Date().toISOString();
@@ -85,26 +91,88 @@ const CSV_TESOURO =
 // O CSV tem cerca de 14 MiB: grande demais para o cache de fetch (2 MB).
 // Guardamos só o resultado já processado, que tem poucos KB.
 const tesouroProcessado = unstable_cache(
-  async (): Promise<Tesouro> => {
+  async (): Promise<{ tesouro: Tesouro; catalogo: TituloCatalogo[] }> => {
     const texto = await buscarTexto(CSV_TESOURO, { revalidar: false, timeoutMs: 30000, charset: "latin1", fixture: "tesouro.csv" });
     const { dataBase, linhas } = lerCsvTesouro(texto);
     return {
-      dataBase,
-      titulos: selecionarPrincipais(linhas),
-      origem: { fonte: "Tesouro Transparente", atualizadoEm: agora(), exemplo: false },
+      tesouro: {
+        dataBase,
+        titulos: selecionarPrincipais(linhas),
+        origem: { fonte: "Tesouro Transparente", atualizadoEm: agora(), exemplo: false },
+      },
+      catalogo: catalogoTesouro(linhas),
     };
   },
-  ["tesouro-principais-v2"],
+  ["tesouro-principais-v3"],
   { revalidate: CACHE.tesouro, tags: ["tesouro"] },
 );
 
 export async function obterTesouro(): Promise<Tesouro> {
   if (modo === "exemplo") return tesouroExemplo;
   try {
-    return await tesouroProcessado();
+    return (await tesouroProcessado()).tesouro;
   } catch (e) {
     registrar("tesouro", e);
     return tesouroExemplo;
+  }
+}
+
+/* ---------- Portfolio: preços de todos os ativos ---------- */
+
+/** Todos os títulos do Tesouro do arquivo do dia, com o preço de resgate. */
+export async function obterCatalogoTesouro(): Promise<{ titulos: TituloCatalogo[]; dataBase: string | null }> {
+  if (modo === "exemplo") return { titulos: [], dataBase: null };
+  try {
+    const t = await tesouroProcessado();
+    return { titulos: t.catalogo, dataBase: t.tesouro.dataBase };
+  } catch (e) {
+    registrar("catálogo do Tesouro", e);
+    return { titulos: [], dataBase: null };
+  }
+}
+
+/** Ações, FIIs, BDRs e ETFs da B3 com o último preço (brapi, sem token, até 4 páginas de 1.000). */
+export async function obterAtivosB3(): Promise<{ ativos: AtivoB3[]; atualizadoEm: string | null }> {
+  if (modo === "exemplo") return { ativos: [], atualizadoEm: null };
+  try {
+    const ativos: AtivoB3[] = [];
+    for (let pagina = 1; pagina <= 4; pagina++) {
+      const url = new URL("https://brapi.dev/api/quote/list");
+      url.searchParams.set("limit", "1000");
+      url.searchParams.set("page", String(pagina));
+      if (process.env.BRAPI_TOKEN) url.searchParams.set("token", process.env.BRAPI_TOKEN);
+      const json = await buscarJson(url.toString(), { revalidar: CACHE.ativosB3, tags: ["ativos-b3"], fixture: "brapi-quote-list-todos.json" });
+      const { ativos: lote, temMais } = lerBrapiPagina(json);
+      ativos.push(...lote.map((a) => ({ ...a, nome: a.nome === a.ticker ? (NOMES.get(a.ticker) ?? a.nome) : a.nome })));
+      if (!temMais || modo === "fixtures") break;
+    }
+    if (!ativos.length) throw new Error("brapi: lista vazia");
+    return { ativos, atualizadoEm: agora() };
+  } catch (e) {
+    registrar("ativos da B3", e);
+    return { ativos: [], atualizadoEm: null };
+  }
+}
+
+/** Preço em reais das criptos aceitas no Portfolio (CoinGecko, uma chamada para todas). */
+export async function obterCriptos(): Promise<{ precos: Map<string, { preco: number; variacaoDia: number | null }>; atualizadoEm: string | null }> {
+  if (modo === "exemplo") return { precos: new Map(), atualizadoEm: null };
+  try {
+    const url = new URL("https://api.coingecko.com/api/v3/simple/price");
+    url.searchParams.set("ids", CRIPTOS.map((c) => c.id).join(","));
+    url.searchParams.set("vs_currencies", "brl");
+    url.searchParams.set("include_24hr_change", "true");
+    const chave = process.env.COINGECKO_DEMO_KEY;
+    const json = await buscarJson(url.toString(), {
+      revalidar: CACHE.cripto,
+      tags: ["cripto"],
+      fixture: "coingecko-simple-price.json",
+      headers: chave ? { "x-cg-demo-api-key": chave } : undefined,
+    });
+    return { precos: lerCoinGecko(json), atualizadoEm: agora() };
+  } catch (e) {
+    registrar("cripto", e);
+    return { precos: new Map(), atualizadoEm: null };
   }
 }
 

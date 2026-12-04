@@ -48,6 +48,7 @@ Conta **TDL** (plano Hobby), projeto **portal-tdl**, importado do GitHub.
 | `CRON_SECRET` | Protege a tarefa diária | Production | sim | ✓ 30/11 |
 | `NEXT_PUBLIC_LOGIN_EMAIL` | `sim` depois do SMTP | Production e Preview | não | falta |
 | `BRAPI_TOKEN` | Opcional (a lista de ações funciona sem) | — | sim | não usado |
+| `COINGECKO_DEMO_KEY` | Opcional: chave grátis (Demo) da CoinGecko, se os preços de cripto do Portfolio falharem por limite | Production | sim | não usado |
 
 As variáveis `NEXT_PUBLIC_` vão para o navegador por definição; por isso nenhuma delas pode ser um segredo. **Depois de criar ou mudar qualquer variável, faça Redeploy** (*Deployments › ⋯ › Redeploy*).
 
@@ -77,6 +78,7 @@ Encaminhamento de domínio da GoDaddy desligado. O https é emitido pela Vercel.
 
 - Organização `Tio da Lancha`, plano **Free**; projeto `portal-tdl`, região **South America (São Paulo)**, Data API ligada.
 - SQL `supabase/migracoes/0001_perfis.sql` executado: tabela `perfis` com segurança por linha e criação automática do perfil no cadastro.
+- SQL `supabase/migracoes/0003_portfolio.sql` (04/12, **rodar no SQL Editor**): tabela `posicoes` (carteira do Portfolio) com segurança por linha, limite de 300 ativos por membro, e a função `excluir_minha_conta()` atualizada para apagar a carteira.
 - SQL `supabase/migracoes/0002_perfil_configuracoes.sql` ✓ executado em 30/11: campos opcionais do perfil (telefone, ano de nascimento, corretora, faixa de valor investido, estado, cidade, foto removida), permissão de edição só desses campos e a função `excluir_minha_conta()`, usada pelo botão Excluir conta (apaga o usuário do login, o perfil, as sessões e os registros de login).
 - *Authentication › URL Configuration*: Site URL `https://tiodalanchaclub.com.br`; Redirect URLs `https://tiodalanchaclub.com.br/**` e `https://portal-tdl.vercel.app/**`.
 - *Sign In / Providers*: **Google** ligado; Facebook e X desligados; e-mail ligado no Supabase, mas escondido no popup até o SMTP próprio.

@@ -10,6 +10,7 @@ const MENU = [
   { href: "/noticias", rotulo: "Notícias" },
   { href: "/mercado", rotulo: "Mercado" },
   { href: "/estrategia", rotulo: "Estratégia" },
+  { href: "/portfolio", rotulo: "Portfolio" },
 ];
 
 export function Cabecalho() {

@@ -1,0 +1,42 @@
+{
+ "bitcoin": {
+  "brl": 331250.0,
+  "brl_24h_change": 1.24
+ },
+ "ethereum": {
+  "brl": 11890.5,
+  "brl_24h_change": -0.83
+ },
+ "solana": {
+  "brl": 742.1,
+  "brl_24h_change": 2.4
+ },
+ "ripple": {
+  "brl": 11.42,
+  "brl_24h_change": 0.5
+ },
+ "binancecoin": {
+  "brl": 3420.0,
+  "brl_24h_change": 0.2
+ },
+ "tether": {
+  "brl": 5.52,
+  "brl_24h_change": 0.01
+ },
+ "usd-coin": {
+  "brl": 5.52,
+  "brl_24h_change": 0.0
+ },
+ "cardano": {
+  "brl": 3.21,
+  "brl_24h_change": -1.1
+ },
+ "dogecoin": {
+  "brl": 0.98,
+  "brl_24h_change": 3.2
+ },
+ "pepe": {
+  "brl": 5.21e-05,
+  "brl_24h_change": 5.0
+ }
+}
