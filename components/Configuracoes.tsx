@@ -1,5 +1,6 @@
 "use client";
 
+import { excluirConta as excluirContaNoServidor } from "@/app/conta/acoes";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -115,8 +116,9 @@ export function Configuracoes({ dados }: { dados: DadosIniciais }) {
     setErroExcluir(null);
     try {
       if (supabase) {
-        const { error } = await supabase.rpc("excluir_minha_conta");
-        if (error) throw error;
+        // No servidor: apaga a carteira anônima e depois a conta
+        const r = await excluirContaNoServidor();
+        if (!r.ok) throw new Error(r.erro);
         await supabase.auth.signOut({ scope: "local" });
       } else {
         await sair();
@@ -129,7 +131,7 @@ export function Configuracoes({ dados }: { dados: DadosIniciais }) {
         irPara: "/",
       });
     } catch {
-      setErroExcluir("Não foi possível excluir a conta agora. Nada foi apagado. Tente de novo ou escreva para flaviopwr@gmail.com.");
+      setErroExcluir("Não foi possível concluir a exclusão agora. Tente de novo ou escreva para flaviopwr@gmail.com.");
     } finally {
       setExcluindo(false);
     }

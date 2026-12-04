@@ -1,4 +1,5 @@
 import { dataBR, dataHoraBR, pct, sentido, seta } from "@/lib/formatos";
+import type { CriptoTop } from "@/lib/fontes/leitores";
 import type { AcaoRanking, Origem, Rankings, Tesouro, Ticker as TickerT } from "@/lib/tipos";
 
 export function LinhaOrigem({ origem, extra, className = "" }: { origem: Origem; extra?: string; className?: string }) {
@@ -130,6 +131,60 @@ export function CartaoRanking({ dados, lado, titulo }: { dados: Rankings; lado: 
         <Linhas acoes={acoes} completar />
       </table>
       <LinhaOrigem origem={dados.origem} extra={dados.origem.exemplo ? "" : "atraso de cerca de 30 min"} className="note" />
+    </article>
+  );
+}
+
+const brl = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 6 : 2 });
+
+/** R$ 10,3 tri · R$ 845,2 bi · R$ 12,4 mi */
+export function reaisGrande(v: number): string {
+  const f = (x: number) => x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  if (v >= 1e12) return `R$ ${f(v / 1e12)} tri`;
+  if (v >= 1e9) return `R$ ${f(v / 1e9)} bi`;
+  if (v >= 1e6) return `R$ ${f(v / 1e6)} mi`;
+  return brl(v);
+}
+
+export function CartaoCriptoTop({ dados }: { dados: { itens: CriptoTop[]; atualizadoEm: string | null } }) {
+  return (
+    <article className="card card-cripto">
+      <Cabeca olho="Cripto · valor de mercado" titulo="Top 10 criptomoedas" />
+      {dados.itens.length ? (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Moeda</th>
+              <th scope="col" className="num">Preço</th>
+              <th scope="col" className="num">Variação 24h</th>
+              <th scope="col" className="num cr-mc">Valor de mercado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dados.itens.map((c, i) => (
+              <tr key={c.id}>
+                <td>
+                  <span className="pos">{c.rank || i + 1}</span>
+                  <span className="tk">{c.simbolo}</span>
+                  <span className="co">{c.nome}</span>
+                </td>
+                <td className="num">{brl(c.preco)}</td>
+                <td className="num">
+                  {c.variacaoDia === null ? <span className="dash">—</span> : <span className={`chg ${sentido(c.variacaoDia)}`}>{seta(c.variacaoDia)} {pct(c.variacaoDia)}</span>}
+                </td>
+                <td className="num cr-mc">{reaisGrande(c.marketCap)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="note" style={{ margin: 0 }}>Lista de criptomoedas indisponível no momento. Tente de novo em alguns minutos.</p>
+      )}
+      <p className="origem note">
+        Dados de <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer">CoinGecko</a>, em reais
+        {dados.atualizadoEm ? ` · consultado em ${dataHoraBR(dados.atualizadoEm)}` : ""} · variação das últimas 24 horas
+      </p>
     </article>
   );
 }

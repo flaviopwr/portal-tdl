@@ -56,6 +56,9 @@ Sem uma chave, ou se uma fonte cair, o bloco correspondente mostra o fechamento 
 | Portfolio: ações e ETFs | brapi `/api/quote/list`, todas as páginas (sem token) | a cada 30 min | Preço de qualquer código da B3. |
 | Portfolio: cripto | CoinGecko `simple/price` (sem chave; `COINGECKO_DEMO_KEY` opcional) | a cada 10 min | 25 criptos em reais; a CoinGecko exige citar a fonte (o link aparece na sessão Cripto). |
 | Portfolio: Tesouro | o mesmo CSV do Tesouro | a cada 6 h | Preço de resgate (PU de venda) de todos os títulos do dia. |
+| Portfolio: dólar das operações de cripto | Banco Central, API Olinda `CotacaoDolarPeriodo` (PTAX de venda) | a cada 6 h | A operação de cripto é informada em US$ e convertida pelo PTAX da data (fim de semana e feriado: último dia útil). |
+| Início: top 10 cripto | CoinGecko `coins/markets` em reais, por valor de mercado | a cada 10 min | Preço, variação de 24 h e valor de mercado; cita a CoinGecko com link. |
+| Estratégia: relatório semanal | Google Drive, pasta Finance › Report › reports, com conta de serviço só leitura | a cada 10 min | Só arquivos `Relatorio_Semanal_AAAA-MM-DD.pdf`; o PDF é entregue por `/relatorios/[id]` só para membros logados. |
 | Notícias | RSS do InfoMoney (feed geral, filtrado pelas categorias de mercado) e de Mercados do Money Times | a cada 15 min | Mostra título, resumo do portal e link para a matéria original. Loterias, futebol e afins ficam de fora. |
 
 O navegador do visitante **nunca** chama essas fontes: o servidor busca, guarda em cache e entrega a página pronta. Isso protege as chaves, respeita os limites gratuitos e deixa o site rápido.
@@ -88,7 +91,8 @@ Publicado na Vercel a partir deste repositório: cada envio à `main` vai ao ar 
 app/                 páginas (início, notícias, mercado, estratégia, busca)
 app/auth/            retorno do login (Google, X, Facebook) e links de e-mail
 app/conta/           configurações do perfil (com excluir conta) e criar nova senha
-app/portfolio/       carteira do membro (login obrigatório), com Dashboard de evolução patrimonial e drawdown
+app/portfolio/       carteira do membro (login obrigatório): operações com data, Dashboard, alocação; acoes.ts roda no servidor
+app/relatorios/[id]  entrega o PDF do relatório semanal (só para membros)
 app/api/diario/      tarefa diária: mantém o Supabase ativo e grava o histórico das carteiras
 app/api/manter-ativo tarefa diária que evita a pausa do Supabase grátis
 middleware.ts        renova a sessão a cada visita
@@ -98,6 +102,9 @@ docs/GUIA-LOGIN.md   passo a passo do Supabase, Google, e-mail, Facebook e X
 docs/CONFIGURACAO.md configuração de produção (sem segredos)
 components/          cabeçalho, rodapé, popup de login, ticker, cartões
 lib/dados.ts         busca cada fonte, guarda em cache e cai para o exemplo se falhar
+lib/operacoes.ts     operações de compra e venda: preço médio, fluxos e validação (testável)
+lib/carteira-servidor.ts  carteira anônima: código do membro (HMAC) e chamadas ao banco, só no servidor
+lib/relatorios.ts    relatórios semanais no Google Drive (conta de serviço só leitura)
 lib/fontes/          leitores de cada fonte (sem rede, testáveis) e acesso à rede
 lib/exemplo.ts       dados de exemplo (fechamento de 27/11/2026)
 lib/conteudo.ts      relatórios e análises (vão para o banco na fase 5)

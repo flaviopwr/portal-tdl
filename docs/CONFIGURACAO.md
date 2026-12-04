@@ -48,12 +48,16 @@ Conta **TDL** (plano Hobby), projeto **portal-tdl**, importado do GitHub.
 | `CRON_SECRET` | Protege a tarefa diária | Production | sim | ✓ 30/11 |
 | `NEXT_PUBLIC_LOGIN_EMAIL` | `sim` depois do SMTP | Production e Preview | não | falta |
 | `BRAPI_TOKEN` | Opcional (a lista de ações funciona sem) | — | sim | não usado |
-| `FOTOS_CHAVE` | Tarefa diária grava o histórico do Dashboard (valor gerado pelo SQL 0004) | Production | sim | cadastrar após o SQL 0004 |
+| `FOTOS_CHAVE` | Chave do servidor: o portal só lê e grava carteiras com ela (valor mostrado no fim do SQL 0005) | Production | sim | cadastrar após o SQL 0005 |
+| `CARTEIRA_PSEUDONIMO` | Chave que transforma cada membro em um código anônimo na carteira. **Fica só na Vercel, nunca no banco.** Gerar uma vez (64 caracteres, ver abaixo) e **guardar uma cópia** no gerenciador de senhas: se for perdida ou trocada, as carteiras ficam inacessíveis | Production | sim | cadastrar antes da publicação de 04/12 |
+| `GOOGLE_SA_EMAIL` | E-mail da conta de serviço que lê os relatórios no Google Drive (`…@….iam.gserviceaccount.com`) | Production | não | ver *Google Drive (relatórios)* |
+| `GOOGLE_SA_KEY` | Chave privada dessa conta de serviço (o campo `private_key` do arquivo JSON, inteiro, de `-----BEGIN` a `END PRIVATE KEY-----`) | Production | sim | ver *Google Drive (relatórios)* |
+| `RELATORIOS_PASTA_ID` | Pasta dos PDFs no Drive: `14zHyIH61mceXwuB2qshfgjvX6ub0iBxd` (Finance › Report › reports) | Production | não | ver *Google Drive (relatórios)* |
 | `COINGECKO_DEMO_KEY` | Opcional: chave grátis (Demo) da CoinGecko, se os preços de cripto do Portfolio falharem por limite | Production | sim | não usado |
 
 As variáveis `NEXT_PUBLIC_` vão para o navegador por definição; por isso nenhuma delas pode ser um segredo. **Depois de criar ou mudar qualquer variável, faça Redeploy** (*Deployments › ⋯ › Redeploy*).
 
-**Tarefa agendada:** `/api/diario`, todo dia às 22:17 UTC (19:17 em Brasília), definida no `vercel.json`. (1) Consulta o banco para o Supabase grátis não pausar; (2) com `FOTOS_CHAVE`, grava a foto da carteira de cada membro com os preços do dia (histórico do Dashboard). Se alguma fonte de preço estiver fora, não grava a foto do dia. Com o `CRON_SECRET` ativo, quem chama sem o segredo recebe 401. (`/api/manter-ativo` continua existindo, mas a tarefa usa `/api/diario`.)
+**Tarefa agendada:** `/api/diario`, todo dia às 22:17 UTC (19:17 em Brasília), definida no `vercel.json`. (1) Consulta o banco para o Supabase grátis não pausar; (2) com `FOTOS_CHAVE`, termina a migração para a carteira anônima se ainda faltar e grava a foto de cada carteira com os preços do dia (histórico do Dashboard). Se alguma fonte de preço estiver fora, não grava a foto do dia. Com o `CRON_SECRET` ativo, quem chama sem o segredo recebe 401. (`/api/manter-ativo` continua existindo, mas a tarefa usa `/api/diario`.)
 
 ## GoDaddy (DNS de tiodalanchaclub.com.br)
 
@@ -79,13 +83,31 @@ Encaminhamento de domínio da GoDaddy desligado. O https é emitido pela Vercel.
 
 - Organização `Tio da Lancha`, plano **Free**; projeto `portal-tdl`, região **South America (São Paulo)**, Data API ligada.
 - SQL `supabase/migracoes/0001_perfis.sql` executado: tabela `perfis` com segurança por linha e criação automática do perfil no cadastro.
-- SQL `supabase/migracoes/0004_patrimonio.sql` (04/12, **rodar no SQL Editor**): tabelas `patrimonio_diario` (foto diária por classe) e `movimentos` (aportes e retiradas), esquema `privado` com a chave da tarefa diária (o resultado do SQL mostra a chave: cadastrar na Vercel como `FOTOS_CHAVE`), função `gravar_fotos_patrimonio()` (só grava, com a chave certa) e exclusão de conta apagando o histórico.
-- SQL `supabase/migracoes/0003_portfolio.sql` (04/12, **rodar no SQL Editor**): tabela `posicoes` (carteira do Portfolio) com segurança por linha, limite de 300 ativos por membro, e a função `excluir_minha_conta()` atualizada para apagar a carteira.
+- SQL `supabase/migracoes/0005_carteira_anonima.sql` (04/12, **rodar no SQL Editor**; serve sozinho, mesmo que o 0003 e o 0004 não tenham sido rodados): carteira com operações de compra e venda com data (`carteira_operacoes`), posição e preço médio calculados pelo banco (`carteira_posicoes`), fotos diárias (`carteira_fotos`) e aportes e retiradas (`carteira_fluxos`). As quatro tabelas usam só o código anônimo `dono` (sem id, nome, e-mail nem horário) e não podem ser lidas pela API: o acesso é só pelas funções `carteira_*`, que exigem a chave do servidor. Se as tabelas antigas (`posicoes`, `patrimonio_diario`, `movimentos`) existirem, o portal migra os dados na primeira visita ao Portfolio (ou na tarefa das 19h) e apaga as tabelas antigas. O resultado do SQL mostra a chave do servidor (`FOTOS_CHAVE`).
+- SQL `supabase/migracoes/0004_patrimonio.sql` (04/12, substituído pelo 0005; não precisa rodar): tabelas `patrimonio_diario` (foto diária por classe) e `movimentos` (aportes e retiradas), esquema `privado` com a chave da tarefa diária (o resultado do SQL mostra a chave: cadastrar na Vercel como `FOTOS_CHAVE`), função `gravar_fotos_patrimonio()` (só grava, com a chave certa) e exclusão de conta apagando o histórico.
+- SQL `supabase/migracoes/0003_portfolio.sql` (04/12, substituído pelo 0005; não precisa rodar): tabela `posicoes` (carteira do Portfolio) com segurança por linha, limite de 300 ativos por membro, e a função `excluir_minha_conta()` atualizada para apagar a carteira.
 - SQL `supabase/migracoes/0002_perfil_configuracoes.sql` ✓ executado em 30/11: campos opcionais do perfil (telefone, ano de nascimento, corretora, faixa de valor investido, estado, cidade, foto removida), permissão de edição só desses campos e a função `excluir_minha_conta()`, usada pelo botão Excluir conta (apaga o usuário do login, o perfil, as sessões e os registros de login).
 - *Authentication › URL Configuration*: Site URL `https://tiodalanchaclub.com.br`; Redirect URLs `https://tiodalanchaclub.com.br/**` e `https://portal-tdl.vercel.app/**`.
 - *Sign In / Providers*: **Google** ligado; Facebook e X desligados; e-mail ligado no Supabase, mas escondido no popup até o SMTP próprio.
 - A senha do banco e a *secret key* (`sb_secret_…`) não são usadas pelo portal; ficam só com o dono.
 - Plano grátis pausa após 7 dias sem atividade; a tarefa diária da Vercel evita isso. Se pausar: **Resume project** no painel.
+
+**Como gerar a `CARTEIRA_PSEUDONIMO`:** no SQL Editor do Supabase, rode `select encode(extensions.gen_random_bytes(32), 'hex');` e copie o resultado (64 letras e números). **Não salve esse valor no banco:** cole só na Vercel (Production, Sensitive) e no seu gerenciador de senhas. Depois disso, não troque mais.
+
+**O que a pseudonimização protege:** quem abrir o banco (painel do Supabase, um backup, um vazamento) vê carteiras ligadas a códigos, sem saber de quem são. O servidor do portal refaz a ligação só quando o membro está logado. Quem tiver ao mesmo tempo acesso às variáveis da Vercel e ao banco consegue refazer a ligação; por isso a chave fica só na Vercel.
+
+## Google Drive (relatórios)
+
+Os PDFs continuam na pasta onde a tarefa semanal já salva (Finance › Report › reports). O portal lê essa pasta com uma **conta de serviço só de leitura** e entrega o PDF só para quem está logado; o arquivo nunca fica público.
+
+1. [console.cloud.google.com](https://console.cloud.google.com), projeto **Portal TDL** › *APIs e serviços › Biblioteca* › **Google Drive API** › Ativar.
+2. *IAM e administrador › Contas de serviço* › **Criar conta de serviço**: nome `portal-relatorios`, sem papéis (pular as etapas 2 e 3) › Concluir.
+3. Abra a conta criada › *Chaves* › **Adicionar chave › Criar nova chave › JSON**. O arquivo baixa no seu computador (é um segredo: não envie por e-mail nem cole em chats).
+4. No Google Drive, na pasta **reports** › *Compartilhar* › cole o e-mail da conta de serviço (`portal-relatorios@….iam.gserviceaccount.com`) como **Leitor** › desmarque "Notificar" › Compartilhar.
+5. Na Vercel (Production): `GOOGLE_SA_EMAIL` = o `client_email` do JSON; `GOOGLE_SA_KEY` = o `private_key` do JSON (pode colar com os `\n`); `RELATORIOS_PASTA_ID` = `14zHyIH61mceXwuB2qshfgjvX6ub0iBxd`. Redeploy.
+6. Apague o arquivo JSON do computador (ou guarde no gerenciador de senhas).
+
+O portal consulta a pasta a cada 10 minutos: quando a tarefa de sexta salvar `Relatorio_Semanal_AAAA-MM-DD.pdf`, o link da página Estratégia passa a apontar para ele sozinho. Só entram arquivos com esse nome.
 
 ## Google (login)
 
@@ -114,6 +136,9 @@ Encaminhamento de domínio da GoDaddy desligado. O https é emitido pela Vercel.
 | `HG_BRASIL_KEY` | Console HG › criar chave nova › trocar a variável na Vercel › Redeploy › apagar a antiga |
 | Client secret do Google | Google Cloud › Clients › Portal TDL web › novo secret › colar no Supabase › apagar o antigo |
 | `CRON_SECRET` | gerar outro texto aleatório › trocar a variável na Vercel › Redeploy |
+| `FOTOS_CHAVE` | SQL Editor: `update privado.config set valor = encode(extensions.gen_random_bytes(24), 'hex') where nome = 'chave_fotos' returning valor;` › trocar na Vercel › Redeploy |
+| Chave da conta de serviço do Google | Google Cloud › Contas de serviço › portal-relatorios › Chaves › criar nova › trocar `GOOGLE_SA_KEY` › Redeploy › apagar a chave antiga |
+| `CARTEIRA_PSEUDONIMO` | Não troque sozinho: trocar exige recalcular o código de todas as carteiras com a chave antiga e a nova ao mesmo tempo (peça o SQL de troca antes). Se só a chave vazou e o banco não, o risco é baixo: sozinha ela não abre nada |
 | Senha do banco Supabase | *Project Settings › Database › Reset database password* (o portal não usa) |
 
 ## Manutenção periódica

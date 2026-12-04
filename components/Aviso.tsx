@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /** Janela de aviso (confirmação e sucesso), com foco preso dentro e Esc para fechar. */
-export function Aviso({ titulo, perigoso, aoFechar, children }: { titulo: string; perigoso?: boolean; aoFechar: () => void; children: React.ReactNode }) {
+export function Aviso({ titulo, perigoso, largo, aoFechar, children }: { titulo: string; perigoso?: boolean; largo?: boolean; aoFechar: () => void; children: React.ReactNode }) {
   const caixa = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null;
@@ -29,7 +29,7 @@ export function Aviso({ titulo, perigoso, aoFechar, children }: { titulo: string
   }
   return (
     <div className="scrim" onKeyDown={teclado}>
-      <div className={`aviso-caixa${perigoso ? " perigoso" : ""}`} role="dialog" aria-modal="true" aria-labelledby="aviso-titulo" ref={caixa} tabIndex={-1}>
+      <div className={`aviso-caixa${perigoso ? " perigoso" : ""}${largo ? " largo" : ""}`} role="dialog" aria-modal="true" aria-labelledby="aviso-titulo" ref={caixa} tabIndex={-1}>
         <h2 id="aviso-titulo">{titulo}</h2>
         {children}
       </div>

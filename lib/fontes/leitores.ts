@@ -254,6 +254,46 @@ export function lerCoinGecko(json: unknown): Map<string, { preco: number; variac
   return m;
 }
 
+/** Top de criptos por valor de mercado (CoinGecko /coins/markets em reais). */
+export type CriptoTop = { rank: number; id: string; simbolo: string; nome: string; preco: number; variacaoDia: number | null; marketCap: number };
+
+export function lerCoinGeckoMercado(json: unknown, limite = 10): CriptoTop[] {
+  if (!Array.isArray(json)) throw new Error("CoinGecko mercados: resposta inesperada");
+  const lista: CriptoTop[] = [];
+  for (const v of json as Record<string, unknown>[]) {
+    const preco = Number(v?.current_price);
+    const marketCap = Number(v?.market_cap);
+    if (typeof v?.id !== "string" || !Number.isFinite(preco) || preco <= 0 || !Number.isFinite(marketCap) || marketCap <= 0) continue;
+    const varDia = Number(v.price_change_percentage_24h);
+    lista.push({
+      rank: Number(v.market_cap_rank) || 0,
+      id: v.id,
+      simbolo: String(v.symbol ?? "").toUpperCase(),
+      nome: String(v.name ?? v.id),
+      preco,
+      variacaoDia: v.price_change_percentage_24h === null || !Number.isFinite(varDia) ? null : varDia,
+      marketCap,
+    });
+  }
+  if (lista.length === 0) throw new Error("CoinGecko mercados: lista vazia");
+  return lista.sort((a, b) => b.marketCap - a.marketCap).slice(0, limite).map((c, i) => ({ ...c, rank: c.rank || i + 1 }));
+}
+
+/** Dólar PTAX (venda) do Banco Central: a última cotação até a data pedida (fim de semana e feriado usam o dia útil anterior). */
+export function lerPtax(json: unknown, ate: string): { data: string; dolar: number } {
+  const valores = (json as { value?: unknown })?.value;
+  if (!Array.isArray(valores)) throw new Error("PTAX: resposta inesperada");
+  let melhor: { data: string; dolar: number } | null = null;
+  for (const v of valores as Record<string, unknown>[]) {
+    const dolar = Number(v?.cotacaoVenda);
+    const data = String(v?.dataHoraCotacao ?? "").slice(0, 10);
+    if (!Number.isFinite(dolar) || dolar <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(data) || data > ate) continue;
+    if (!melhor || data >= melhor.data) melhor = { data, dolar };
+  }
+  if (!melhor) throw new Error("PTAX: sem cotação no período");
+  return melhor;
+}
+
 /* ---------------- RSS (InfoMoney, Money Times) ---------------- */
 
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", hellip: "…", ndash: "–", mdash: "—", laquo: "«", raquo: "»", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’" };

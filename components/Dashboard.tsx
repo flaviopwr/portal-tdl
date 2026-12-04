@@ -12,6 +12,89 @@ import { Grafico, type TipoGrafico } from "./Grafico";
 const COR_PATRIMONIO = "#2E5A9C";
 const COR_INVESTIDO = "#B08A2E";
 const COR_QUEDA = "#B8322A";
+/** Alocação: cores validadas (dataviz) contra o fundo #FFFDF8; texto dentro do bloco em branco ou quase preto, pelo contraste. */
+const ALOCACAO: { classe: Classe; nome: string; cor: string; texto: string }[] = [
+  { classe: "acoes", nome: "Ações", cor: "#6A4CC9", texto: "#FFFFFF" },
+  { classe: "cripto", nome: "Cripto", cor: "#D2702A", texto: "#14181F" },
+  { classe: "etfs", nome: "ETFs", cor: "#0A8068", texto: "#FFFFFF" },
+  { classe: "tesouro", nome: "Tesouro", cor: "#3E8FD6", texto: "#14181F" },
+];
+
+/** Barra de 100% com a fatia de cada classe no valor atual da carteira inteira. */
+export function Alocacao({ foto }: { foto: Foto }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [largura, setLargura] = useState(600);
+  const [foco, setFoco] = useState<Classe | null>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    const ro = new ResizeObserver(([e]) => setLargura(e.contentRect.width));
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+  const total = ALOCACAO.reduce((a, c) => a + Math.max(0, foto[c.classe]?.[1] ?? 0), 0);
+  const partes = ALOCACAO.map((c) => {
+    const valor = Math.max(0, foto[c.classe]?.[1] ?? 0);
+    return { ...c, valor, fatia: total > 0 ? valor / total : 0 };
+  });
+  const visiveis = partes.filter((p) => p.fatia > 0);
+  const espaco = largura - 2 * Math.max(0, visiveis.length - 1);
+  const cabe = (f: number) => f * espaco >= 46;
+  const pct = (f: number) => `${(f * 100).toLocaleString("pt-BR", { maximumFractionDigits: f < 0.1 ? 1 : 0 })}%`;
+  const ativa = partes.find((p) => p.classe === foco);
+  const descricao = visiveis.map((p) => `${p.nome} ${pct(p.fatia)}`).join(", ");
+
+  return (
+    <div className="db-bloco">
+      <div className="db-cab">
+        <div>
+          <h3>Alocação por classe</h3>
+          <p>Carteira inteira, pelo valor atual{total > 0 ? ` · ${reais(total)}` : ""}</p>
+        </div>
+      </div>
+      {total <= 0 ? (
+        <p className="note" style={{ margin: 0 }}>Sem ativos ainda: registre uma compra para ver a alocação.</p>
+      ) : (
+        <>
+          <div className="al-area">
+            {ativa && ativa.fatia > 0 && (
+              <div className="al-dica" role="status">
+                <i style={{ background: ativa.cor }} aria-hidden="true" />
+                <b>{ativa.nome}</b> {reais(ativa.valor)} · {pct(ativa.fatia)}
+              </div>
+            )}
+            <div className="al-barra" ref={ref} role="group" aria-label={`Alocação por classe: ${descricao}`} onPointerLeave={() => setFoco(null)}>
+              {visiveis.map((p) => (
+                <div
+                  key={p.classe}
+                  className="al-parte"
+                  tabIndex={0}
+                  aria-label={`${p.nome}: ${reais(p.valor)}, ${pct(p.fatia)} da carteira`}
+                  style={{ flexGrow: p.fatia, background: p.cor, color: p.texto }}
+                  onPointerEnter={() => setFoco(p.classe)}
+                  onFocus={() => setFoco(p.classe)}
+                  onBlur={() => setFoco(null)}
+                >
+                  {cabe(p.fatia) && <span>{pct(p.fatia)}</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+          <ul className="al-legenda">
+            {partes.map((p) => (
+              <li key={p.classe} className={p.fatia === 0 ? "zero" : undefined}>
+                <i style={{ background: p.cor }} aria-hidden="true" />
+                <span>{p.nome}</span>
+                <b>{reais(p.valor)}</b>
+                {(p.fatia === 0 || !cabe(p.fatia)) && <small>{pct(p.fatia)}</small>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 const TIPOS: { id: TipoGrafico; rotulo: string }[] = [
   { id: "linha", rotulo: "Linha" },
   { id: "barra", rotulo: "Barra" },
@@ -170,6 +253,8 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
           series={[{ id: "queda", nome: "Drawdown", cor: COR_QUEDA, valores: exibida.map((p) => p.drawdown), principal: true }]}
         />
       </div>
+
+      <Alocacao foto={fotoHoje} />
 
       {serie.length < 2 && (
         <p className="note">

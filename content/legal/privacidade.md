@@ -27,8 +27,8 @@ Esta Política vale para todo o portal tiodalanchaclub.com.br. Ela não vale par
 | Senha (só no cadastro por e-mail) | Guardada pelo nosso fornecedor de login em formato criptografado (hash); nós nunca temos acesso a ela |
 | Datas de criação da conta e do último acesso, endereço IP e navegador usados no login | Registrados pelo nosso fornecedor de login, para segurança |
 | **Opcionais:** telefone, ano de nascimento, principal corretora, faixa de valor investido, estado e cidade | Informados por você na página Configurações, só se quiser |
-| **Carteira do Portfolio:** ativos, quantidades e preços médios que você cadastrar | Informados por você na página Portfolio, só se quiser usar |
-| **Histórico da carteira:** valor investido e valor atual de cada classe (ações, cripto, Tesouro, ETFs) a cada dia, e os aportes e retiradas de quando você inclui, edita ou remove um ativo | Calculado pelo portal a partir da sua carteira, todo dia às 19h e quando você abre o Portfolio |
+| **Carteira do Portfolio:** as operações que você registrar (ativo, compra ou venda, data, quantidade, preço, taxas e, em cripto, o valor em dólar e a cotação usada) | Informados por você na página Portfolio, só se quiser usar |
+| **Histórico da carteira:** valor investido e valor atual de cada classe (ações, cripto, Tesouro, ETFs) a cada dia, e os aportes e retiradas de quando você registra ou apaga uma operação | Calculado pelo portal a partir da sua carteira, todo dia às 19h e quando você abre o Portfolio |
 
 Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do valor investido guardamos só a **faixa** que você escolher (por exemplo, "de R$ 50 mil a R$ 200 mil"), nunca o valor exato. Os campos opcionais podem ser apagados a qualquer momento em Configurações.
 
@@ -45,7 +45,9 @@ Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do val
 | Guardar o histórico diário da carteira para mostrar a você os gráficos de evolução patrimonial e de drawdown | Execução do contrato (art. 7º, V) |
 | Guardar os dados opcionais do perfil, falar com você pelo telefone sobre a sua conta (se você informar) e conhecer, de forma agregada, o perfil dos membros para planejar os conteúdos do portal | Consentimento (art. 7º, I): você escolhe preencher e pode apagar quando quiser |
 
-Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. A sua carteira do Portfolio é visível só para você: não a usamos para recomendar ativos, não a compartilhamos e não a usamos em estatísticas. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
+Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. A sua carteira do Portfolio é visível só para você: não a usamos para recomendar ativos, não a compartilhamos e não a usamos em estatísticas.
+
+**Carteira pseudonimizada:** no banco de dados, a carteira e o histórico não levam o seu nome, o seu e-mail nem o identificador da sua conta. Eles ficam ligados a um código calculado pelo servidor do portal com uma chave secreta guardada fora do banco (pseudonimização, art. 13, § 4º, da LGPD). Quem tiver acesso ao banco vê carteiras, mas não consegue saber de quem é cada uma; só o servidor do portal refaz essa ligação, na hora em que você, logado, abre a sua carteira ou pede a exclusão da conta. Os dados continuam sendo seus dados pessoais e você mantém todos os direitos do item 8. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
 
 ## 4. Dados da sua conta Google
 
@@ -64,7 +66,7 @@ O portal usa apenas **cookies estritamente necessários**: os cookies de sessão
 
 Não usamos cookies de publicidade, de redes sociais nem de análise de audiência. Por isso, o portal não exibe aviso para aceitar cookies. Se um dia passarmos a usar cookies que não sejam necessários, vamos pedir o seu consentimento antes.
 
-As fontes de texto e todo o conteúdo do portal são servidos pelo próprio portal. As cotações (inclusive as usadas no Portfolio) e as notícias são buscadas pelos nossos servidores, sem enviar nenhum dado seu às fontes, e o seu navegador não se conecta a elas.
+As fontes de texto e todo o conteúdo do portal são servidos pelo próprio portal. As cotações (inclusive as usadas no Portfolio e o dólar PTAX do Banco Central, usado para converter operações de cripto) e as notícias são buscadas pelos nossos servidores, sem enviar nenhum dado seu às fontes, e o seu navegador não se conecta a elas. O mesmo vale para os relatórios em PDF: eles ficam guardados no Google Drive do responsável pelo portal, e o portal busca o arquivo e entrega a você sem enviar nenhum dado seu ao Google.
 
 ## 6. Com quem compartilhamos
 
@@ -86,8 +88,8 @@ Também podemos compartilhar dados quando a lei exigir ou por ordem de autoridad
 
 - **Dados da conta e do perfil:** enquanto a conta existir. Em **Configurações › Excluir conta**, a conta, o perfil (inclusive os dados opcionais e a data do aceite) e os registros de login ligados a ela são apagados na hora. Se preferir pedir por e-mail, apagamos em até 30 dias.
 - **Dados opcionais do perfil:** até você apagá-los em Configurações ou excluir a conta.
-- **Carteira do Portfolio:** até você remover o ativo ou excluir a conta (a exclusão da conta apaga a carteira inteira na hora).
-- **Histórico da carteira:** enquanto a conta existir, para os gráficos mostrarem até 10 anos; remover um ativo não apaga os dias já registrados. A exclusão da conta apaga todo o histórico na hora.
+- **Carteira do Portfolio:** até você apagar a operação, remover o ativo ou excluir a conta (a exclusão da conta apaga a carteira inteira na hora).
+- **Histórico da carteira:** enquanto a conta existir, para os gráficos mostrarem até 10 anos; apagar uma operação ou remover um ativo não apaga os dias já registrados. A exclusão da conta apaga todo o histórico na hora.
 - **Registros técnicos de acesso da hospedagem:** pelo prazo definido pelo fornecedor, em geral poucos dias.
 - Cópias de segurança mantidas pelos fornecedores são apagadas nos ciclos normais deles.
 

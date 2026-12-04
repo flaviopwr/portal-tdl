@@ -34,8 +34,8 @@ Relatórios, análises e estratégias publicados no portal expressam a opinião 
 
 ## 5. Dados de mercado e notícias de terceiros
 
-- As cotações e taxas vêm de fontes externas (HG Brasil, brapi e B3, Tesouro Transparente e, para criptomoedas, CoinGecko) e podem ter **atraso**: o ticker é atualizado a cada 15 a 45 minutos durante o pregão, o ranking de altas e baixas tem cerca de 30 minutos de atraso, e as taxas do Tesouro são as de compra divulgadas no arquivo diário do Tesouro. Não use o portal para operar em tempo real.
-- No Portfolio, o saldo é uma estimativa feita com esses preços: o valor real de venda pode ser diferente (custos, impostos, preço no momento da venda). Os ativos e quantidades são informados por você, e o portal não se conecta à sua corretora.
+- As cotações e taxas vêm de fontes externas (HG Brasil, brapi e B3, Tesouro Transparente, CoinGecko para criptomoedas e o dólar PTAX do Banco Central para converter operações de cripto) e podem ter **atraso**: o ticker é atualizado a cada 15 a 45 minutos durante o pregão, o ranking de altas e baixas tem cerca de 30 minutos de atraso, e as taxas do Tesouro são as de compra divulgadas no arquivo diário do Tesouro. Não use o portal para operar em tempo real.
+- No Portfolio, o saldo é uma estimativa feita com esses preços: o valor real de venda pode ser diferente (custos, impostos, preço no momento da venda). As operações (datas, quantidades, preços e taxas) são informadas por você, e o portal não se conecta à sua corretora. O preço médio é calculado pela regra usual das corretoras e serve como referência: para o imposto de renda, confira com a sua corretora ou um contador.
 - Podem ocorrer erros ou interrupções nas fontes. Quando uma fonte falha, o portal mostra o último fechamento disponível com um aviso.
 - As notícias mostram título e resumo publicados pelos próprios portais (como InfoMoney e Money Times), com link para a matéria original. O conteúdo das matérias pertence a esses portais.
 

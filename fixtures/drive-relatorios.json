@@ -1,0 +1,32 @@
+{
+ "files": [
+  {
+   "id": "fixtureRelatorio20261127aa",
+   "name": "Relatorio_Semanal_2026-11-27.pdf",
+   "mimeType": "application/pdf",
+   "size": "2655651",
+   "trashed": false
+  },
+  {
+   "id": "fixtureRelatorio20261120bb",
+   "name": "Relatorio_Semanal_2026-11-20.pdf",
+   "mimeType": "application/pdf",
+   "size": "2489012",
+   "trashed": false
+  },
+  {
+   "id": "fixtureRelatorio20261113cc",
+   "name": "Relatorio_Semanal_2026-11-13.pdf",
+   "mimeType": "application/pdf",
+   "size": "2398800",
+   "trashed": false
+  },
+  {
+   "id": "fixtureComentario000000dd",
+   "name": "commentary_2026-11-27.json",
+   "mimeType": "application/json",
+   "size": "9166",
+   "trashed": false
+  }
+ ]
+}

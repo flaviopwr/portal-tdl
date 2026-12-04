@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { criarClienteNavegador } from "@/lib/supabase/cliente";
+import { apagarAtivo as apagarAtivoNoServidor, apagarOperacao as apagarOperacaoNoServidor, dolarDoDia, gravarFotoHoje, incluirOperacao } from "@/app/portfolio/acoes";
 import { dataBR, dataHoraBR } from "@/lib/formatos";
 import {
-  CLASSES, CRIPTOS, LIMITE_POSICOES, calcularCarteira, porcentagem, quantidade, reais, validarPosicao,
-  type Classe, type LinhaCalculada, type NovaPosicao, type Posicao,
+  CAMPOS, LIMITE_OPERACOES, fluxoDaOperacao, ordenar, posicoesDeOperacoes, precoCripto, somarMovimento, totalOperacao, validarOperacao,
+  type FormOperacao, type Operacao, type Tipo,
+} from "@/lib/operacoes";
+import {
+  CLASSES, CRIPTOS, LIMITE_POSICOES, calcularCarteira, lerNumero, porcentagem, quantidade, reais,
+  type Classe, type LinhaCalculada,
 } from "@/lib/portfolio";
 import { CLASSES_IDS, hojeSP, type Foto, type Movimento } from "@/lib/patrimonio";
 import { Aviso } from "./Aviso";
@@ -24,17 +28,24 @@ export type Precos = {
   tesouroData: string | null;
 };
 
-/** Carteira de exemplo do login simulado (nada é gravado). */
-const EXEMPLO: Posicao[] = [
-  { id: "e1", classe: "acoes", ativo: "PETR4", quantidade: 300, preco_medio: 32.1 },
-  { id: "e2", classe: "acoes", ativo: "VALE3", quantidade: 150, preco_medio: 61.4 },
-  { id: "e3", classe: "acoes", ativo: "ITUB4", quantidade: 200, preco_medio: 30.25 },
-  { id: "e4", classe: "cripto", ativo: "BTC", quantidade: 0.0525, preco_medio: 290000 },
-  { id: "e5", classe: "cripto", ativo: "ETH", quantidade: 0.8, preco_medio: 13500 },
-  { id: "e6", classe: "tesouro", ativo: "Tesouro Selic|2029-03-01", quantidade: 1.5, preco_medio: 16480 },
-  { id: "e7", classe: "tesouro", ativo: "Tesouro IPCA+|2040-08-15", quantidade: 6.2, preco_medio: 1410 },
-  { id: "e8", classe: "etfs", ativo: "BOVA11", quantidade: 120, preco_medio: 158.3 },
-  { id: "e9", classe: "etfs", ativo: "IVVB11", quantidade: 40, preco_medio: 365 },
+/** Operações de exemplo do login simulado (nada é gravado). */
+function opCripto(id: string, ativo: string, data: string, q: number, usd: number, dolar: number): Operacao {
+  return { id, classe: "cripto", ativo, tipo: "compra", data, quantidade: q, taxas: 0, dolar, ...precoCripto(usd, q, dolar) };
+}
+const EXEMPLO: Operacao[] = [
+  { id: "e01", classe: "acoes", ativo: "PETR4", tipo: "compra", data: "2024-03-12", quantidade: 200, preco: 31.8, taxas: 4.9 },
+  { id: "e02", classe: "acoes", ativo: "PETR4", tipo: "compra", data: "2025-02-10", quantidade: 100, preco: 32.6, taxas: 4.9 },
+  { id: "e03", classe: "acoes", ativo: "VALE3", tipo: "compra", data: "2024-05-06", quantidade: 150, preco: 61.4, taxas: 4.9 },
+  { id: "e04", classe: "acoes", ativo: "ITUB4", tipo: "compra", data: "2023-08-21", quantidade: 250, preco: 29.9, taxas: 4.9 },
+  { id: "e05", classe: "acoes", ativo: "ITUB4", tipo: "venda", data: "2025-10-14", quantidade: 50, preco: 38.2, taxas: 4.9 },
+  opCripto("e06", "BTC", "2024-11-18", 0.03, 2745, 5.78),
+  opCripto("e07", "BTC", "2025-06-02", 0.0225, 2362.5, 5.66),
+  opCripto("e08", "ETH", "2025-01-13", 0.8, 2560, 6.1),
+  { id: "e09", classe: "tesouro", ativo: "Tesouro Selic|2029-03-01", tipo: "compra", data: "2025-03-10", quantidade: 1.5, preco: 16480, taxas: 0 },
+  { id: "e10", classe: "tesouro", ativo: "Tesouro IPCA+|2040-08-15", tipo: "compra", data: "2024-07-01", quantidade: 6.2, preco: 1410, taxas: 0 },
+  { id: "e11", classe: "etfs", ativo: "BOVA11", tipo: "compra", data: "2024-02-05", quantidade: 160, preco: 158.3, taxas: 0 },
+  { id: "e12", classe: "etfs", ativo: "BOVA11", tipo: "venda", data: "2025-08-11", quantidade: 40, preco: 168.9, taxas: 0 },
+  { id: "e13", classe: "etfs", ativo: "IVVB11", tipo: "compra", data: "2025-04-22", quantidade: 40, preco: 365, taxas: 0 },
 ];
 
 /** Só no login simulado: histórico inventado para mostrar os gráficos (o gráfico diz "Dados de exemplo"). */
@@ -90,29 +101,39 @@ export function PortfolioEntrar() {
 }
 
 type Ordem = { coluna: keyof LinhaCalculada | "pct"; desc: boolean };
-type Edicao = { classe: Classe; posicao?: LinhaCalculada } | null;
+type NovaOp = { classe: Classe; ativo?: string; tipo?: Tipo };
+type AtivoSel = { classe: Classe; ativo: string };
 
 export function Portfolio({ modo, inicial, precos, historico }: {
   modo: "real" | "simulado";
-  inicial: Posicao[] | null;
+  /** Operações gravadas; nulo no login simulado (usa o exemplo). */
+  inicial: Operacao[] | null;
   precos: Precos;
-  /** Fotos diárias e movimentos; nulo quando as tabelas ainda não existem no banco (SQL 0004). */
+  /** Fotos diárias e fluxos (aportes e retiradas); nulo quando o banco ainda não tem a carteira. */
   historico: { fotos: Foto[]; movimentos: Movimento[] } | null;
 }) {
   const { membro } = useSessao();
   const real = modo === "real";
-  const supabase = useMemo(() => (real ? criarClienteNavegador() : null), [real]);
-  const [posicoes, setPosicoes] = useState<Posicao[]>(() => inicial ?? EXEMPLO);
+  const [ops, setOps] = useState<Operacao[]>(() => inicial ?? EXEMPLO);
   const [abertas, setAbertas] = useState<Set<string>>(() => new Set(["dashboard"]));
   const [movimentos, setMovimentos] = useState<Movimento[]>(() => historico?.movimentos ?? []);
   const [semHistorico, setSemHistorico] = useState(false);
-  const [edicao, setEdicao] = useState<Edicao>(null);
+  const [nova, setNova] = useState<NovaOp | null>(null);
+  const [verOps, setVerOps] = useState<AtivoSel | null>(null);
   const [remover, setRemover] = useState<LinhaCalculada | null>(null);
 
   // Tabelas de preço
   const b3 = useMemo(() => new Map(precos.b3.map(([t, n, p, etf]) => [t, { nome: n, preco: p, etf: etf === 1 }])), [precos.b3]);
   const tesouro = useMemo(() => new Map(precos.tesouro.map(([id, n, pu]) => [id, { nome: n, preco: pu }])), [precos.tesouro]);
   const cripto = useMemo(() => new Map(CRIPTOS.map((c) => [c.simbolo, { nome: c.nome, preco: precos.cripto[c.id]?.preco ?? NaN }])), [precos.cripto]);
+
+  const posicoes = useMemo(() => {
+    const r = posicoesDeOperacoes(ops);
+    return r.ok ? r.posicoes : [];
+  }, [ops]);
+
+  const nomeDe = (classe: Classe, ativo: string) =>
+    classe === "tesouro" ? tesouro.get(ativo)?.nome ?? ativo.replace("|", " ") : classe === "cripto" ? cripto.get(ativo)?.nome ?? ativo : b3.get(ativo)?.nome ?? ativo;
 
   const calculo = useMemo(
     () =>
@@ -147,26 +168,15 @@ export function Portfolio({ modo, inicial, precos, historico }: {
 
   // Grava a foto de hoje (a tarefa das 19h sobrescreve com os preços de fechamento)
   useEffect(() => {
-    if (!supabase || !historico || semHistorico) return;
+    if (!real || !historico || semHistorico) return;
     const t = setTimeout(async () => {
-      const { error } = await supabase.from("patrimonio_diario").upsert({
-        data: fotoHoje.data,
-        acoes_investido: round2(fotoHoje.acoes[0]), acoes_saldo: round2(fotoHoje.acoes[1]),
-        cripto_investido: round2(fotoHoje.cripto[0]), cripto_saldo: round2(fotoHoje.cripto[1]),
-        tesouro_investido: round2(fotoHoje.tesouro[0]), tesouro_saldo: round2(fotoHoje.tesouro[1]),
-        etfs_investido: round2(fotoHoje.etfs[0]), etfs_saldo: round2(fotoHoje.etfs[1]),
-        atualizado_em: new Date().toISOString(),
-      }, { onConflict: "usuario_id,data" });
-      if (error) setSemHistorico(true);
+      const r = await gravarFotoHoje(fotoHoje);
+      if (!r.ok) setSemHistorico(true);
     }, 1500);
     return () => clearTimeout(t);
-  }, [supabase, historico, semHistorico, fotoHoje]);
+  }, [real, historico, semHistorico, fotoHoje]);
 
-  async function registrarMovimento(classe: Classe, valor: number) {
-    if (!Number.isFinite(valor) || Math.abs(valor) < 0.005) return;
-    setMovimentos((ms) => [...ms, { data: hojeSP(), classe, valor }]);
-    if (supabase && historico) await supabase.from("movimentos").insert({ classe, valor: round2(valor) });
-  }
+  const registrarFluxo = (classe: Classe, valor: number) => setMovimentos((ms) => somarMovimento(ms, { data: hojeSP(), classe, valor }));
 
   if (!real && !membro) return <PortfolioEntrar />;
 
@@ -181,47 +191,61 @@ export function Portfolio({ modo, inicial, precos, historico }: {
   const existe = (classe: Classe, ativo: string) =>
     classe === "cripto" ? cripto.has(ativo) : classe === "tesouro" ? tesouro.has(ativo) : b3.has(ativo);
 
-  async function salvar(classe: Classe, form: NovaPosicao, id?: string): Promise<string | null> {
-    const v = validarPosicao(form, existe);
+  async function salvar(form: FormOperacao): Promise<string | null> {
+    const v = validarOperacao(form, existe, hojeSP());
     if (!v.ok) return Object.values(v.erros)[0] ?? "Confira os campos.";
-    if (!id && posicoes.some((p) => p.classe === classe && p.ativo === v.dados.ativo)) return "Esse ativo já está na carteira. Use Editar na linha dele.";
-    if (!id && posicoes.length >= LIMITE_POSICOES) return `Limite de ${LIMITE_POSICOES} ativos na carteira.`;
-    const preco = precoDe(classe, v.dados.ativo) ?? v.dados.preco_medio;
-    const anterior = id ? posicoes.find((p) => p.id === id) : undefined;
-    const fluxo = (v.dados.quantidade - (anterior?.quantidade ?? 0)) * preco;
-    if (!supabase) {
-      setPosicoes((ps) => (id ? ps.map((p) => (p.id === id ? { ...p, ...v.dados } : p)) : [...ps, { id: `s${Date.now()}`, ...v.dados }]));
-      await registrarMovimento(classe, fluxo);
-      return null;
+    const d = v.dados;
+    if (ops.length >= LIMITE_OPERACOES) return `Limite de ${LIMITE_OPERACOES.toLocaleString("pt-BR")} operações na carteira.`;
+    const novoAtivo = !posicoes.some((p) => p.classe === d.classe && p.ativo === d.ativo);
+    if (d.tipo === "compra" && novoAtivo && posicoes.length >= LIMITE_POSICOES) return `Limite de ${LIMITE_POSICOES} ativos na carteira.`;
+    // Confere a venda antes de mandar (o banco confere de novo)
+    const teste = posicoesDeOperacoes([...ops, { id: "teste", ...d, preco: d.preco || 1 }]);
+    if (!teste.ok) return teste.erro;
+
+    let op: Operacao;
+    if (real) {
+      const r = await incluirOperacao(form);
+      if (!r.ok) return r.erro;
+      op = r.dados;
+    } else {
+      let extra: Partial<Operacao> = {};
+      if (d.classe === "cripto") {
+        const ptax = await dolarDoDia(d.data);
+        if (!ptax) return "Não consegui a cotação do dólar (PTAX) agora. Tente de novo em alguns minutos.";
+        extra = { dolar: ptax.dolar, ...precoCripto(d.valor_usd!, d.quantidade, ptax.dolar) };
+      }
+      op = { id: `s${Date.now()}`, classe: d.classe, ativo: d.ativo, tipo: d.tipo, data: d.data, quantidade: d.quantidade, preco: d.preco, taxas: d.taxas, ...extra };
     }
-    if (id) {
-      const { error } = await supabase
-        .from("posicoes")
-        .update({ quantidade: v.dados.quantidade, preco_medio: v.dados.preco_medio, atualizado_em: new Date().toISOString() })
-        .eq("id", id);
-      if (error) return "Não foi possível salvar agora. Tente de novo.";
-      setPosicoes((ps) => ps.map((p) => (p.id === id ? { ...p, quantidade: v.dados.quantidade, preco_medio: v.dados.preco_medio } : p)));
-      await registrarMovimento(classe, fluxo);
-      return null;
-    }
-    const { data, error } = await supabase.from("posicoes").insert(v.dados).select("id").single();
-    if (error) return error.code === "23505" ? "Esse ativo já está na carteira. Use Editar na linha dele." : error.message.includes("Limite") ? error.message : "Não foi possível salvar agora. Tente de novo.";
-    setPosicoes((ps) => [...ps, { id: String(data.id), ...v.dados }]);
-    await registrarMovimento(classe, fluxo);
+    setOps((os) => [...os, op]);
+    registrarFluxo(op.classe, fluxoDaOperacao(op, hojeSP(), precoDe(op.classe, op.ativo)));
     return null;
   }
 
-  async function apagar(l: LinhaCalculada): Promise<string | null> {
-    if (supabase) {
-      const { error } = await supabase.from("posicoes").delete().eq("id", l.id);
-      if (error) return "Não foi possível remover agora. Tente de novo.";
+  async function apagarOp(op: Operacao): Promise<string | null> {
+    const resto = ops.filter((o) => o.id !== op.id);
+    if (!posicoesDeOperacoes(resto).ok) return "Não dá para apagar esta compra: as vendas depois dela ficariam maiores que a quantidade em carteira. Apague a venda primeiro.";
+    if (real) {
+      const r = await apagarOperacaoNoServidor(op.id, op.classe, op.ativo);
+      if (!r.ok) return r.erro;
     }
-    setPosicoes((ps) => ps.filter((p) => p.id !== l.id));
-    await registrarMovimento(l.classe, -l.quantidade * (l.precoAtual ?? l.preco_medio));
+    setOps(resto);
+    registrarFluxo(op.classe, -fluxoDaOperacao(op, hojeSP(), precoDe(op.classe, op.ativo)));
+    return null;
+  }
+
+  async function apagarAtivo(l: LinhaCalculada): Promise<string | null> {
+    if (real) {
+      const r = await apagarAtivoNoServidor(l.classe, l.ativo);
+      if (!r.ok) return r.erro;
+    }
+    setOps((os) => os.filter((o) => !(o.classe === l.classe && o.ativo === l.ativo)));
+    registrarFluxo(l.classe, -l.quantidade * (l.precoAtual ?? l.preco_medio));
     return null;
   }
 
   const t = calculo.total;
+  const opsDoAtivo = verOps ? ordenar(ops.filter((o) => o.classe === verOps.classe && o.ativo === verOps.ativo)).reverse() : [];
+  const posDoAtivo = verOps ? calculo.sessoes.flatMap((s) => s.linhas).find((l) => l.classe === verOps.classe && l.ativo === verOps.ativo) : undefined;
   return (
     <div className="pf">
       {!real && <p className="note" style={{ margin: "0 0 14px" }}>Login simulado: carteira de exemplo, nada é gravado.</p>}
@@ -231,7 +255,7 @@ export function Portfolio({ modo, inicial, precos, historico }: {
         {abertas.has("dashboard") && (
           <div className="pf-corpo" id="pf-dashboard">
             {real && !historico ? (
-              <p className="err" role="alert">O histórico ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0004_patrimonio.sql</code> no Supabase.)</p>
+              <p className="err" role="alert">O histórico ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0005_carteira_anonima.sql</code> no Supabase.)</p>
             ) : (
               <Dashboard
                 fotos={real ? historico!.fotos : exemploHist?.fotos ?? []}
@@ -258,7 +282,7 @@ export function Portfolio({ modo, inicial, precos, historico }: {
             {aberta && (
               <div className="pf-corpo" id={`pf-${s.classe}`}>
                 <div className="pf-barra-acoes">
-                  <button type="button" className="pf-add" onClick={() => setEdicao({ classe: s.classe })}>+ Adicionar ativo</button>
+                  <button type="button" className="pf-add" onClick={() => setNova({ classe: s.classe })}>+ Nova operação</button>
                   <p className="pf-fonte">
                     Preço atual: {s.classe === "cripto" ? <>dados de <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer">CoinGecko</a>, em reais</> : c.fonte}
                     {atualizado ? ` · ${atualizado}` : " · fonte indisponível no momento"}
@@ -266,9 +290,11 @@ export function Portfolio({ modo, inicial, precos, historico }: {
                 </div>
                 {s.linhas.length ? (
                   <Tabela linhas={s.linhas} classe={s.classe} investido={s.investido} saldo={s.saldo} variacao={s.variacao} totalCarteira={t.saldo}
-                    aoEditar={(l) => setEdicao({ classe: s.classe, posicao: l })} aoRemover={setRemover} />
+                    contar={(l) => ops.filter((o) => o.classe === l.classe && o.ativo === l.ativo).length}
+                    aoNovaOp={(l) => setNova({ classe: l.classe, ativo: l.ativo })}
+                    aoVerOps={(l) => setVerOps({ classe: l.classe, ativo: l.ativo })} aoRemover={setRemover} />
                 ) : (
-                  <p className="pf-vazio">Nenhum ativo de {c.titulo} ainda. Clique em <strong>+ Adicionar ativo</strong> para começar.</p>
+                  <p className="pf-vazio">Nenhum ativo de {c.titulo} ainda. Clique em <strong>+ Nova operação</strong> e registre sua primeira compra.</p>
                 )}
                 {s.semCotacao > 0 && <p className="note">Sem cotação agora para {s.semCotacao === 1 ? "1 ativo" : `${s.semCotacao} ativos`}: o saldo usa o preço médio até a fonte voltar.</p>}
               </div>
@@ -278,23 +304,36 @@ export function Portfolio({ modo, inicial, precos, historico }: {
       })}
 
       <p className="note" style={{ marginTop: 18 }}>
-        Conteúdo informativo, não é recomendação de investimento. Os preços têm atraso e o valor real de venda pode ser diferente (custos, impostos e preço de mercado no momento da venda).
+        Conteúdo informativo, não é recomendação de investimento. O preço médio segue a regra das corretoras e da Receita (compras com taxas entram no custo; vendas não mudam o preço médio). Os preços têm atraso e o valor real de venda pode ser diferente.
       </p>
 
-      {edicao && (
-        <FormAtivo
-          edicao={edicao}
+      {verOps && (
+        <ListaOperacoes
+          classe={verOps.classe}
+          nome={verOps.classe === "tesouro" ? nomeDe(verOps.classe, verOps.ativo) : verOps.ativo}
+          ops={opsDoAtivo}
+          posicao={posDoAtivo}
+          aoFechar={() => setVerOps(null)}
+          aoNova={() => { setNova({ classe: verOps.classe, ativo: verOps.ativo }); setVerOps(null); }}
+          aoApagar={apagarOp}
+        />
+      )}
+      {nova && (
+        <FormOp
+          nova={nova}
           b3={precos.b3}
           tesouro={precos.tesouro}
-          aoFechar={() => setEdicao(null)}
+          nomeAtivo={nova.ativo ? (nova.classe === "tesouro" ? nomeDe(nova.classe, nova.ativo) : nova.ativo) : null}
+          temNaCarteira={(classe, ativo) => posicoes.find((p) => p.classe === classe && p.ativo === ativo)?.quantidade ?? 0}
+          aoFechar={() => setNova(null)}
           aoSalvar={async (form) => {
-            const erro = await salvar(edicao.classe, form, edicao.posicao?.id);
-            if (!erro) setEdicao(null);
+            const erro = await salvar(form);
+            if (!erro) setNova(null);
             return erro;
           }}
         />
       )}
-      {remover && <ConfirmarRemocao linha={remover} aoFechar={() => setRemover(null)} aoConfirmar={async () => { const e = await apagar(remover); if (!e) setRemover(null); return e; }} />}
+      {remover && <ConfirmarRemocao linha={remover} operacoes={ops.filter((o) => o.classe === remover.classe && o.ativo === remover.ativo).length} aoFechar={() => setRemover(null)} aoConfirmar={async () => { const e = await apagarAtivo(remover); if (!e) setRemover(null); return e; }} />}
     </div>
   );
 }
@@ -330,9 +369,19 @@ const COLUNAS: { id: Ordem["coluna"]; rotulo: string; num: boolean }[] = [
   { id: "pct", rotulo: "% da carteira", num: true },
 ];
 
-function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, aoEditar, aoRemover }: {
+const ICONE = {
+  mais: "M12 5v14M5 12h14",
+  lista: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  lixo: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+};
+function Icone({ d }: { d: string }) {
+  return <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, contar, aoNovaOp, aoVerOps, aoRemover }: {
   linhas: LinhaCalculada[]; classe: Classe; investido: number; saldo: number; variacao: number | null; totalCarteira: number;
-  aoEditar: (l: LinhaCalculada) => void; aoRemover: (l: LinhaCalculada) => void;
+  contar: (l: LinhaCalculada) => number;
+  aoNovaOp: (l: LinhaCalculada) => void; aoVerOps: (l: LinhaCalculada) => void; aoRemover: (l: LinhaCalculada) => void;
 }) {
   const [ordem, setOrdem] = useState<Ordem>({ coluna: "saldo", desc: true });
   const ordenadas = useMemo(() => {
@@ -373,12 +422,11 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, aoE
               <td className="num"><b>{reais(l.saldo)}</b></td>
               <td className="num">{porcentagem(l.pctCarteira, false)}</td>
               <td className="pf-botoes">
-                <button type="button" onClick={() => aoEditar(l)} aria-label={`Editar ${l.nome}`} title="Editar">
-                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <button type="button" onClick={() => aoNovaOp(l)} aria-label={`Nova operação de ${classe === "tesouro" ? l.nome : l.ativo}`} title="Nova operação"><Icone d={ICONE.mais} /></button>
+                <button type="button" className="pf-ops" onClick={() => aoVerOps(l)} aria-label={`Operações de ${classe === "tesouro" ? l.nome : l.ativo} (${contar(l)})`} title="Operações">
+                  <Icone d={ICONE.lista} /><span aria-hidden="true">{contar(l)}</span>
                 </button>
-                <button type="button" onClick={() => aoRemover(l)} aria-label={`Remover ${l.nome}`} title="Remover">
-                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </button>
+                <button type="button" onClick={() => aoRemover(l)} aria-label={`Remover ${classe === "tesouro" ? l.nome : l.ativo}`} title="Remover"><Icone d={ICONE.lixo} /></button>
               </td>
             </tr>
           ))}
@@ -399,21 +447,33 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, aoE
   );
 }
 
-function FormAtivo({ edicao, b3, tesouro, aoFechar, aoSalvar }: {
-  edicao: NonNullable<Edicao>; b3: Precos["b3"]; tesouro: Precos["tesouro"]; aoFechar: () => void; aoSalvar: (f: NovaPosicao) => Promise<string | null>;
+function FormOp({ nova, b3, tesouro, nomeAtivo, temNaCarteira, aoFechar, aoSalvar }: {
+  nova: NovaOp; b3: Precos["b3"]; tesouro: Precos["tesouro"]; nomeAtivo: string | null;
+  temNaCarteira: (classe: Classe, ativo: string) => number;
+  aoFechar: () => void; aoSalvar: (f: FormOperacao) => Promise<string | null>;
 }) {
-  const { classe, posicao } = edicao;
+  const { classe } = nova;
   const c = CLASSES.find((x) => x.id === classe)!;
+  const campos = CAMPOS[classe];
   const idLista = useId();
-  const [form, setForm] = useState<NovaPosicao>({
-    classe,
-    ativo: posicao?.ativo ?? "",
-    quantidade: posicao ? String(posicao.quantidade).replace(".", ",") : "",
-    preco_medio: posicao ? String(posicao.preco_medio).replace(".", ",") : "",
-  });
+  const hoje = hojeSP();
+  const [form, setForm] = useState<FormOperacao>({ classe, ativo: nova.ativo ?? "", tipo: nova.tipo ?? "compra", data: hoje, quantidade: "", preco: "", taxas: "", valor_usd: "" });
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [ptax, setPtax] = useState<{ data: string; dolar: number } | null | "carregando">(null);
   const sugestoes = useMemo(() => (classe === "etfs" ? b3.filter((x) => x[3] === 1) : classe === "acoes" ? b3.filter((x) => x[3] === 0) : []), [b3, classe]);
+
+  // Cripto: busca o dólar PTAX do dia escolhido para mostrar o valor em reais antes de salvar
+  useEffect(() => {
+    if (!campos.dolar || !/^\d{4}-\d{2}-\d{2}$/.test(form.data) || form.data > hoje) return;
+    let vivo = true;
+    setPtax("carregando");
+    const t = setTimeout(async () => {
+      const r = await dolarDoDia(form.data).catch(() => null);
+      if (vivo) setPtax(r);
+    }, 300);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [campos.dolar, form.data, hoje]);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -421,12 +481,47 @@ function FormAtivo({ edicao, b3, tesouro, aoFechar, aoSalvar }: {
     setErro(await aoSalvar(form));
     setSalvando(false);
   }
-  const muda = (k: keyof NovaPosicao) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const muda = (k: keyof FormOperacao) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const q = lerNumero(form.quantidade);
+  const p = lerNumero(form.preco);
+  const tx = form.taxas.trim() ? lerNumero(form.taxas) : 0;
+  const usd = lerNumero(form.valor_usd);
+  const ativoNorm = classe === "tesouro" ? form.ativo : form.ativo.toUpperCase();
+  const tem = ativoNorm ? temNaCarteira(classe, ativoNorm) : 0;
+  const venda = form.tipo === "venda";
+
+  let resumo: React.ReactNode = null;
+  if (campos.dolar) {
+    if (ptax === "carregando") resumo = "Buscando o dólar PTAX do dia…";
+    else if (ptax === null) resumo = form.data ? "Dólar PTAX indisponível agora; o valor em reais é calculado ao salvar." : null;
+    else {
+      const emReais = Number.isFinite(usd) && usd > 0 ? usd * ptax.dolar : null;
+      resumo = (
+        <>
+          Dólar PTAX de {dataBR(ptax.data)}: <b>{ptax.dolar.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 })}</b>
+          {emReais !== null && <> · Em reais: <b>{reais(emReais)}</b></>}
+          {emReais !== null && q > 0 && <> · Preço por moeda: <b>{reais(emReais / q)}</b></>}
+        </>
+      );
+    }
+  } else if (Number.isFinite(q) && q > 0 && Number.isFinite(p) && p > 0) {
+    resumo = <>Total da operação: <b>{reais(totalOperacao({ tipo: form.tipo, quantidade: q, preco: p, taxas: Number.isFinite(tx) ? tx : 0 }))}</b>{campos.taxas && Number.isFinite(tx) && tx > 0 ? (venda ? " (valor líquido, já sem as taxas)" : " (com as taxas)") : ""}</>;
+  }
 
   return (
-    <Aviso titulo={posicao ? `Editar ${posicao.classe === "tesouro" ? posicao.nome : posicao.ativo}` : `Adicionar em ${c.titulo}`} aoFechar={aoFechar}>
+    <Aviso titulo={nomeAtivo ? `Nova operação · ${nomeAtivo}` : `Nova operação em ${c.titulo}`} aoFechar={aoFechar}>
       <form className="pf-form" onSubmit={enviar} noValidate>
-        {!posicao && (
+        <fieldset className="pf-tipo">
+          <legend className="sr-only">Tipo de operação</legend>
+          {(["compra", "venda"] as Tipo[]).map((t) => (
+            <label key={t} className={form.tipo === t ? "ativo" : undefined}>
+              <input type="radio" name="pf-tipo" value={t} checked={form.tipo === t} onChange={() => setForm((f) => ({ ...f, tipo: t }))} {...(t === "compra" && nomeAtivo ? { "data-foco": true } : {})} />
+              {t === "compra" ? "Compra" : "Venda"}
+            </label>
+          ))}
+        </fieldset>
+        {!nomeAtivo && (
           <div className="field">
             <label htmlFor="pf-ativo">{c.rotuloAtivo}</label>
             {classe === "cripto" ? (
@@ -437,7 +532,7 @@ function FormAtivo({ edicao, b3, tesouro, aoFechar, aoSalvar }: {
             ) : classe === "tesouro" ? (
               <select id="pf-ativo" value={form.ativo} onChange={muda("ativo")} data-foco>
                 <option value="">Selecione…</option>
-                {tesouro.map(([id, nome]) => <option key={id} value={id}>{nome} · vence em {dataBR(id.split("|")[1])}</option>)}
+                {tesouro.map(([id, nome]) => <option key={id} value={id}>{/vence em/.test(nome) ? nome : `${nome} · vence em ${dataBR(id.split("|")[1])}`}</option>)}
               </select>
             ) : (
               <>
@@ -448,31 +543,120 @@ function FormAtivo({ edicao, b3, tesouro, aoFechar, aoSalvar }: {
             )}
           </div>
         )}
-        <div className="field">
-          <label htmlFor="pf-qtd">Quantidade</label>
-          <input id="pf-qtd" value={form.quantidade} onChange={muda("quantidade")} inputMode="decimal" placeholder={classe === "cripto" ? "0,0525" : classe === "tesouro" ? "4,50" : "100"} {...(posicao ? { "data-foco": true } : {})} />
+        <div className="pf-linha">
+          <div className="field">
+            <label htmlFor="pf-data">Data</label>
+            <input id="pf-data" type="date" value={form.data} max={hoje} min="1990-01-01" onChange={muda("data")} />
+          </div>
+          <div className="field">
+            <label htmlFor="pf-qtd">Quantidade</label>
+            <input id="pf-qtd" value={form.quantidade} onChange={muda("quantidade")} inputMode="decimal" placeholder={classe === "cripto" ? "0,0525" : classe === "tesouro" ? "1,50" : "100"} />
+          </div>
         </div>
-        <div className="field">
-          <label htmlFor="pf-pm">Preço médio (R$)</label>
-          <input id="pf-pm" value={form.preco_medio} onChange={muda("preco_medio")} inputMode="decimal" placeholder={classe === "tesouro" ? "Preço unitário pago, ex.: 15.200,00" : "32,10"} />
-        </div>
+        {venda && ativoNorm && <p className="pf-dica">Você tem {quantidade(tem, classe)} em carteira hoje.</p>}
+        {campos.dolar ? (
+          <div className="field">
+            <label htmlFor="pf-usd">{venda ? "Valor total recebido (US$)" : "Valor total pago (US$)"}</label>
+            <input id="pf-usd" value={form.valor_usd} onChange={muda("valor_usd")} inputMode="decimal" placeholder="2.745,00" />
+          </div>
+        ) : (
+          <div className={campos.taxas ? "pf-linha" : undefined}>
+            <div className="field">
+              <label htmlFor="pf-preco">Preço unitário (R$)</label>
+              <input id="pf-preco" value={form.preco} onChange={muda("preco")} inputMode="decimal" placeholder={classe === "tesouro" ? "16.480,00" : "32,10"} />
+            </div>
+            {campos.taxas && (
+              <div className="field">
+                <label htmlFor="pf-taxas">Taxas (R$) <small>opcional</small></label>
+                <input id="pf-taxas" value={form.taxas} onChange={muda("taxas")} inputMode="decimal" placeholder="0,00" />
+              </div>
+            )}
+          </div>
+        )}
+        {campos.taxas && <p className="pf-dica">Corretagem, emolumentos e outras taxas da nota. {venda ? "Na venda, são descontadas do valor recebido." : "Na compra, entram no preço médio."}</p>}
+        {resumo && <p className="pf-total" aria-live="polite">{resumo}</p>}
+        {campos.dolar && <p className="pf-dica">Convertido para reais pelo dólar PTAX de venda do Banco Central na data da operação (fim de semana e feriado usam o último dia útil).</p>}
         {erro && <p className="err" role="alert">{erro}</p>}
         <div className="botoes">
           <button type="button" className="ghostbtn-claro" onClick={aoFechar}>Cancelar</button>
-          <button type="submit" className="btn" style={{ height: 46 }} disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
+          <button type="submit" className="btn" style={{ height: 46 }} disabled={salvando}>{salvando ? "Salvando…" : venda ? "Registrar venda" : "Registrar compra"}</button>
         </div>
       </form>
     </Aviso>
   );
 }
 
-function ConfirmarRemocao({ linha, aoFechar, aoConfirmar }: { linha: LinhaCalculada; aoFechar: () => void; aoConfirmar: () => Promise<string | null> }) {
+function ListaOperacoes({ classe, nome, ops, posicao, aoFechar, aoNova, aoApagar }: {
+  classe: Classe; nome: string; ops: Operacao[]; posicao: LinhaCalculada | undefined;
+  aoFechar: () => void; aoNova: () => void; aoApagar: (o: Operacao) => Promise<string | null>;
+}) {
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const campos = CAMPOS[classe];
+  return (
+    <Aviso largo titulo={`Operações · ${nome}`} aoFechar={aoFechar}>
+      <p className="pf-pos">
+        {posicao ? <>Posição: <b>{quantidade(posicao.quantidade, classe)}</b> · Preço médio <b>{reais(posicao.preco_medio)}</b> · Investido <b>{reais(posicao.investido)}</b></> : "Sem posição em carteira."}
+      </p>
+      <div className="pf-tabela pf-ops-tabela">
+        <table>
+          <thead>
+            <tr>
+              <th><span>Data</span></th><th><span>Tipo</span></th><th className="num"><span>Quant.</span></th>
+              {campos.dolar ? <><th className="num"><span>Preço (US$)</span></th><th className="num"><span>Dólar</span></th></> : null}
+              <th className="num"><span>Preço (R$)</span></th>
+              {campos.taxas && <th className="num"><span>Taxas</span></th>}
+              <th className="num"><span>Total (R$)</span></th>
+              <th><span className="sr-only">Apagar</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {ops.map((o) => (
+              <tr key={o.id}>
+                <td>{dataBR(o.data)}</td>
+                <td><span className={`pf-tag ${o.tipo}`}>{o.tipo === "compra" ? "Compra" : "Venda"}</span></td>
+                <td className="num">{quantidade(o.quantidade, classe)}</td>
+                {campos.dolar ? <>
+                  <td className="num">{o.preco_usd ? `US$ ${o.preco_usd.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}</td>
+                  <td className="num">{o.dolar ? o.dolar.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : "—"}</td>
+                </> : null}
+                <td className="num">{reais(o.preco)}</td>
+                {campos.taxas && <td className="num">{reais(o.taxas)}</td>}
+                <td className="num"><b>{reais(totalOperacao(o))}</b></td>
+                <td className="pf-botoes">
+                  {confirmar === o.id ? (
+                    <span className="pf-confirma">
+                      Apagar?
+                      <button type="button" className="sim" disabled={ocupado} onClick={async () => { setOcupado(true); const e = await aoApagar(o); setErro(e); setOcupado(false); if (!e) setConfirmar(null); }}>Sim</button>
+                      <button type="button" onClick={() => { setConfirmar(null); setErro(null); }}>Não</button>
+                    </span>
+                  ) : (
+                    <button type="button" onClick={() => { setConfirmar(o.id); setErro(null); }} aria-label={`Apagar ${o.tipo} de ${dataBR(o.data)}`} title="Apagar operação"><Icone d={ICONE.lixo} /></button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {erro && <p className="err" role="alert" style={{ marginTop: 12 }}>{erro}</p>}
+      <div className="botoes">
+        <button type="button" className="ghostbtn-claro" onClick={aoFechar}>Fechar</button>
+        <button type="button" className="btn" style={{ height: 46 }} onClick={aoNova} data-foco>+ Nova operação</button>
+      </div>
+    </Aviso>
+  );
+}
+
+function ConfirmarRemocao({ linha, operacoes, aoFechar, aoConfirmar }: { linha: LinhaCalculada; operacoes: number; aoFechar: () => void; aoConfirmar: () => Promise<string | null> }) {
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const nome = linha.classe === "tesouro" ? linha.nome : linha.ativo;
   return (
     <Aviso perigoso titulo={`Remover ${nome}?`} aoFechar={aoFechar}>
-      <p>O ativo sai da sua carteira no portal. Isso não mexe em nada na sua corretora.</p>
+      <p>O ativo sai da sua carteira no portal, com {operacoes === 1 ? "a operação registrada" : `as ${operacoes} operações registradas`}. Isso não mexe em nada na sua corretora.</p>
+      <p className="note" style={{ margin: "0 0 4px" }}>Se você vendeu, prefira registrar uma <b>venda</b>: assim o histórico fica certo.</p>
       {erro && <p className="err" role="alert">{erro}</p>}
       <div className="botoes">
         <button type="button" className="ghostbtn-claro" onClick={aoFechar}>Cancelar</button>
@@ -482,8 +666,4 @@ function ConfirmarRemocao({ linha, aoFechar, aoConfirmar }: { linha: LinhaCalcul
       </div>
     </Aviso>
   );
-}
-
-function round2(v: number): number {
-  return Math.round(v * 100) / 100;
 }

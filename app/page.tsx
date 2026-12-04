@@ -1,6 +1,6 @@
-import { CartaoRanking, CartaoTesouro, Ticker } from "@/components/Blocos";
+import { CartaoCriptoTop, CartaoRanking, CartaoTesouro, Ticker } from "@/components/Blocos";
 import { FormBusca } from "@/components/Interativos";
-import { obterRankings, obterTesouro, obterTicker } from "@/lib/dados";
+import { obterCriptoTop, obterRankings, obterTesouro, obterTicker } from "@/lib/dados";
 
 // Página regenerada no servidor a cada 15 minutos; o visitante nunca chama as APIs.
 export const revalidate = 900;
@@ -8,7 +8,7 @@ export const revalidate = 900;
 export const preferredRegion = "gru1";
 
 export default async function Inicio() {
-  const [ticker, tesouro, rankings] = await Promise.all([obterTicker(), obterTesouro(), obterRankings()]);
+  const [ticker, tesouro, rankings, criptos] = await Promise.all([obterTicker(), obterTesouro(), obterRankings(), obterCriptoTop()]);
   return (
     <>
       <section className="hero" aria-labelledby="h-inicio">
@@ -26,6 +26,9 @@ export default async function Inicio() {
           <CartaoTesouro dados={tesouro} />
           <CartaoRanking dados={rankings} lado="altas" />
           <CartaoRanking dados={rankings} lado="baixas" />
+        </div>
+        <div className="wrap cols" style={{ marginTop: 24 }}>
+          <CartaoCriptoTop dados={criptos} />
         </div>
       </section>
     </>

@@ -1,8 +1,8 @@
 import { unstable_cache } from "next/cache";
 import { modo, buscarJson, buscarTexto } from "./fontes/rede";
 import {
-  catalogoTesouro, lerBrapiLista, lerBrapiPagina, lerCarteiraB3, lerCoinGecko, lerCsvTesouro, lerHgFinance, lerRss, montarRankings, selecionarPrincipais,
-  type AtivoB3, type TituloCatalogo,
+  catalogoTesouro, lerBrapiLista, lerBrapiPagina, lerCarteiraB3, lerCoinGecko, lerCoinGeckoMercado, lerCsvTesouro, lerPtax, lerHgFinance, lerRss, montarRankings, selecionarPrincipais,
+  type AtivoB3, type CriptoTop, type TituloCatalogo,
 } from "./fontes/leitores";
 import { CRIPTOS } from "./portfolio";
 import { noticiasExemplo, rankingsExemplo, tesouroExemplo, tickerExemplo } from "./exemplo";
@@ -21,6 +21,8 @@ export const CACHE = {
   noticias: 900,
   ativosB3: 1800, // portfolio: lista completa da B3 (ações, FIIs, BDRs, ETFs)
   cripto: 600, // CoinGecko sem chave: poucas chamadas por minuto
+  criptoTop: 600,
+  ptax: 21600, // dólar PTAX de datas passadas não muda; o de hoje sai às 13h
 };
 
 const agora = () => new Date().toISOString();
@@ -173,6 +175,46 @@ export async function obterCriptos(): Promise<{ precos: Map<string, { preco: num
   } catch (e) {
     registrar("cripto", e);
     return { precos: new Map(), atualizadoEm: null };
+  }
+}
+
+/** Top 10 criptos por valor de mercado, em reais (página inicial). */
+export async function obterCriptoTop(): Promise<{ itens: CriptoTop[]; atualizadoEm: string | null; exemplo: boolean }> {
+  try {
+    if (modo === "exemplo") throw new Error("modo exemplo");
+    const url = new URL("https://api.coingecko.com/api/v3/coins/markets");
+    url.searchParams.set("vs_currency", "brl");
+    url.searchParams.set("order", "market_cap_desc");
+    url.searchParams.set("per_page", "10");
+    url.searchParams.set("page", "1");
+    url.searchParams.set("price_change_percentage", "24h");
+    const chave = process.env.COINGECKO_DEMO_KEY;
+    const json = await buscarJson(url.toString(), {
+      revalidar: CACHE.criptoTop,
+      tags: ["cripto-top"],
+      fixture: "coingecko-markets.json",
+      headers: chave ? { "x-cg-demo-api-key": chave } : undefined,
+    });
+    return { itens: lerCoinGeckoMercado(json, 10), atualizadoEm: agora(), exemplo: false };
+  } catch (e) {
+    if (modo !== "exemplo") registrar("cripto top 10", e);
+    return { itens: [], atualizadoEm: null, exemplo: false };
+  }
+}
+
+/** Dólar PTAX de venda (Banco Central) na data, ou no último dia útil antes dela. */
+export async function obterPtax(data: string): Promise<{ data: string; dolar: number } | null> {
+  const mmddaaaa = (iso: string) => `${iso.slice(5, 7)}-${iso.slice(8, 10)}-${iso.slice(0, 4)}`;
+  const inicio = new Date(Date.parse(`${data}T12:00:00Z`) - 10 * 864e5).toISOString().slice(0, 10);
+  const url =
+    "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)" +
+    `?@dataInicial='${mmddaaaa(inicio)}'&@dataFinalCotacao='${mmddaaaa(data)}'&$format=json&$select=cotacaoVenda,dataHoraCotacao`;
+  try {
+    const json = await buscarJson(url, { revalidar: CACHE.ptax, tags: ["ptax"], fixture: "bcb-ptax.json", timeoutMs: 10000 });
+    return lerPtax(json, data);
+  } catch (e) {
+    registrar("dólar PTAX", e);
+    return null;
   }
 }
 
