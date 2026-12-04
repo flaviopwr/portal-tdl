@@ -1,5 +1,5 @@
 /**
- * Relatórios semanais guardados no Google Drive (pasta Finance/Report/reports).
+ * Relatórios semanais guardados no Google Drive (pasta Finance/Report/reports e as subpastas de cada ano).
  *
  * O portal entra no Drive com uma conta de serviço do Google que só tem permissão de LEITURA nessa pasta.
  * O PDF nunca fica público: o portal busca o arquivo e entrega só para quem está logado.
@@ -68,22 +68,33 @@ export function lerListaDrive(json: unknown): Relatorio[] {
   return lista.sort((a, b) => b.data.localeCompare(a.data));
 }
 
-async function listarAgora(): Promise<Relatorio[]> {
-  if (modo === "fixtures") return lerListaDrive(JSON.parse(await readFile(path.join(process.cwd(), "fixtures", "drive-relatorios.json"), "utf8")));
-  const q = `'${pasta()}' in parents and trashed = false and mimeType = 'application/pdf' and name contains 'Relatorio_Semanal_'`;
+async function driveLista(q: string, campos: string, tamanho: number): Promise<unknown> {
   const url = new URL("https://www.googleapis.com/drive/v3/files");
   url.searchParams.set("q", q);
-  url.searchParams.set("fields", "files(id,name,mimeType,size,trashed)");
-  url.searchParams.set("pageSize", "60");
-  url.searchParams.set("orderBy", "name desc");
+  url.searchParams.set("fields", `files(${campos})`);
+  url.searchParams.set("pageSize", String(tamanho));
   url.searchParams.set("supportsAllDrives", "true");
   url.searchParams.set("includeItemsFromAllDrives", "true");
   const r = await fetch(url, { headers: { Authorization: `Bearer ${await tokenDrive()}` }, cache: "no-store", signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`Drive respondeu ${r.status}`);
-  return lerListaDrive(await r.json());
+  return r.json();
 }
 
-const listarComCache = unstable_cache(listarAgora, ["relatorios-semanais-v1"], { revalidate: 600, tags: ["relatorios"] });
+/**
+ * A pasta "reports" guarda os PDFs em subpastas por ano (reports/2026, reports/2027...).
+ * Lê a pasta e as subpastas, para o link continuar certo na virada do ano.
+ */
+async function listarAgora(): Promise<Relatorio[]> {
+  if (modo === "fixtures") return lerListaDrive(JSON.parse(await readFile(path.join(process.cwd(), "fixtures", "drive-relatorios.json"), "utf8")));
+  const raiz = pasta();
+  const subpastas = (((await driveLista(`'${raiz}' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'`, "id,name", 100)) as { files?: { id?: string }[] }).files ?? [])
+    .map((f) => String(f.id ?? ""))
+    .filter((id) => /^[\w-]{10,}$/.test(id));
+  const pais = [raiz, ...subpastas].map((id) => `'${id}' in parents`).join(" or ");
+  return lerListaDrive(await driveLista(`(${pais}) and trashed = false and mimeType = 'application/pdf' and name contains 'Relatorio_Semanal_'`, "id,name,mimeType,size,trashed", 300));
+}
+
+const listarComCache = unstable_cache(listarAgora, ["relatorios-semanais-v2"], { revalidate: 600, tags: ["relatorios"] });
 
 /** Relatórios da pasta, do mais novo para o mais velho. Vazio se não estiver configurado ou o Drive estiver fora. */
 export async function listarRelatorios(): Promise<{ itens: Relatorio[]; configurado: boolean; erro: boolean }> {

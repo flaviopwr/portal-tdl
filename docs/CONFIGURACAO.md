@@ -52,7 +52,7 @@ Conta **TDL** (plano Hobby), projeto **portal-tdl**, importado do GitHub.
 | `CARTEIRA_PSEUDONIMO` | Chave que transforma cada membro em um código anônimo na carteira. **Fica só na Vercel, nunca no banco.** Gerar uma vez (64 caracteres, ver abaixo) e **guardar uma cópia** no gerenciador de senhas: se for perdida ou trocada, as carteiras ficam inacessíveis | Production | sim | cadastrar antes da publicação de 04/12 |
 | `GOOGLE_SA_EMAIL` | E-mail da conta de serviço que lê os relatórios no Google Drive (`…@….iam.gserviceaccount.com`) | Production | não | ver *Google Drive (relatórios)* |
 | `GOOGLE_SA_KEY` | Chave privada dessa conta de serviço (o campo `private_key` do arquivo JSON, inteiro, de `-----BEGIN` a `END PRIVATE KEY-----`) | Production | sim | ver *Google Drive (relatórios)* |
-| `RELATORIOS_PASTA_ID` | Pasta dos PDFs no Drive: `14zHyIH61mceXwuB2qshfgjvX6ub0iBxd` (Finance › Report › reports) | Production | não | ver *Google Drive (relatórios)* |
+| `RELATORIOS_PASTA_ID` | Pasta dos PDFs no Drive: `128CiAk8B20CktQBrdiapFSDnczPMnLJ8` (Finance › Report › reports; o portal lê também as subpastas de cada ano) | Production | não | ver *Google Drive (relatórios)* |
 | `COINGECKO_DEMO_KEY` | Opcional: chave grátis (Demo) da CoinGecko, se os preços de cripto do Portfolio falharem por limite | Production | sim | não usado |
 
 As variáveis `NEXT_PUBLIC_` vão para o navegador por definição; por isso nenhuma delas pode ser um segredo. **Depois de criar ou mudar qualquer variável, faça Redeploy** (*Deployments › ⋯ › Redeploy*).
@@ -103,11 +103,11 @@ Os PDFs continuam na pasta onde a tarefa semanal já salva (Finance › Report �
 1. [console.cloud.google.com](https://console.cloud.google.com), projeto **Portal TDL** › *APIs e serviços › Biblioteca* › **Google Drive API** › Ativar.
 2. *IAM e administrador › Contas de serviço* › **Criar conta de serviço**: nome `portal-relatorios`, sem papéis (pular as etapas 2 e 3) › Concluir.
 3. Abra a conta criada › *Chaves* › **Adicionar chave › Criar nova chave › JSON**. O arquivo baixa no seu computador (é um segredo: não envie por e-mail nem cole em chats).
-4. No Google Drive, na pasta **reports** › *Compartilhar* › cole o e-mail da conta de serviço (`portal-relatorios@….iam.gserviceaccount.com`) como **Leitor** › desmarque "Notificar" › Compartilhar.
-5. Na Vercel (Production): `GOOGLE_SA_EMAIL` = o `client_email` do JSON; `GOOGLE_SA_KEY` = o `private_key` do JSON (pode colar com os `\n`); `RELATORIOS_PASTA_ID` = `14zHyIH61mceXwuB2qshfgjvX6ub0iBxd`. Redeploy.
+4. No Google Drive, na pasta **reports** (não na subpasta 2026) › *Compartilhar* › cole o e-mail da conta de serviço (`portal-relatorios@….iam.gserviceaccount.com`) como **Leitor** › desmarque "Notificar" › Compartilhar.
+5. Na Vercel (Production): `GOOGLE_SA_EMAIL` = o `client_email` do JSON; `GOOGLE_SA_KEY` = o `private_key` do JSON (pode colar com os `\n`); `RELATORIOS_PASTA_ID` = `128CiAk8B20CktQBrdiapFSDnczPMnLJ8`. Redeploy.
 6. Apague o arquivo JSON do computador (ou guarde no gerenciador de senhas).
 
-O portal consulta a pasta a cada 10 minutos: quando a tarefa de sexta salvar `Relatorio_Semanal_AAAA-MM-DD.pdf`, o link da página Estratégia passa a apontar para ele sozinho. Só entram arquivos com esse nome.
+O portal consulta a pasta a cada 10 minutos: quando a tarefa de sexta salvar `Relatorio_Semanal_AAAA-MM-DD.pdf`, o link da página Estratégia passa a apontar para ele sozinho. Só entram arquivos com esse nome, na pasta reports ou nas subpastas de cada ano (2026, 2027...).
 
 ## Google (login)
 
