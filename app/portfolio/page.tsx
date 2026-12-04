@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AbasPortfolio } from "@/components/AbasPortfolio";
 import { Portfolio, PortfolioEntrar, type Precos } from "@/components/Portfolio";
 import { obterAtivosB3, obterCatalogoTesouro, obterCriptos } from "@/lib/dados";
 import { donoDe, faltaConfigurar, migrarSeNecessario, rpc } from "@/lib/carteira-servidor";
@@ -17,7 +18,7 @@ function Cabeca() {
     <section className="page-head"><div className="wrap">
       <div className="eyebrow">Área do membro</div>
       <h1 className="display">Portfolio</h1>
-      <p>Sua carteira em um lugar só: ações, cripto, Tesouro Direto e ETFs, com o valor atualizado pelas cotações do dia. Só você vê os seus dados, e no banco de dados a carteira fica guardada sem o seu nome nem o seu e-mail.</p>
+      <p>Só você vê os seus dados, e no banco de dados a carteira fica guardada sem o seu nome nem o seu e-mail.</p>
     </div></section>
   );
 }
@@ -50,7 +51,7 @@ export default async function Pagina() {
       return (
         <>
           <Cabeca />
-          <section className="band" style={{ paddingTop: 24 }}><div className="wrap"><PortfolioEntrar /></div></section>
+          <section className="band" style={{ paddingTop: 8 }}><div className="wrap"><AbasPortfolio><PortfolioEntrar /></AbasPortfolio></div></section>
         </>
       );
     }
@@ -86,7 +87,8 @@ export default async function Pagina() {
   return (
     <>
       <Cabeca />
-      <section className="band" style={{ paddingTop: 24 }}><div className="wrap">
+      <section className="band" style={{ paddingTop: 8 }}><div className="wrap">
+        <AbasPortfolio>
         {falta.length ? (
           <p className="err" role="alert">
             O Portfolio ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0005_carteira_anonima.sql</code> no Supabase e confira na Vercel as variáveis {falta.filter((f) => f !== "SQL 0005" && f !== "Supabase").join(" e ") || "FOTOS_CHAVE e CARTEIRA_PSEUDONIMO"}.)
@@ -94,6 +96,7 @@ export default async function Pagina() {
         ) : (
           <Portfolio modo={authConfigurada ? "real" : "simulado"} inicial={operacoes} precos={await precosAtuais()} historico={historico} />
         )}
+        </AbasPortfolio>
       </div></section>
     </>
   );

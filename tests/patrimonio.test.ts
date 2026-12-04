@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agrupar, comFotoDeHoje, hojeSP, inicioPeriodo, marcasEixo, montarSerie, reaisCurto, resumoSerie, type Foto } from "../lib/patrimonio";
+import { comFotoDeHoje, mensal, rotulosMensais, hojeSP, inicioPeriodo, marcasEixo, montarSerie, reaisCurto, resumoSerie, type Foto } from "../lib/patrimonio";
 
 const f = (data: string, acoes: [number, number], cripto: [number, number] = [0, 0]): Foto => ({ data, acoes, cripto, tesouro: [0, 0], etfs: [0, 0] });
 const perto = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -30,15 +30,22 @@ test("Patrimônio: soma só as classes escolhidas e corta pelo período", () => 
   assert.equal(resumoSerie(montarSerie([fotos[0]], [], ["acoes"], "inicio", "2026-12-04")).rentabilidade, null);
 });
 
-test("Patrimônio: foto de hoje substitui a gravada; barras agrupadas", () => {
+test("Patrimônio: foto de hoje substitui a gravada; série mês a mês", () => {
   const fotos = [f("2026-12-03", [1, 1]), f("2026-12-04", [1, 2])];
   assert.deepEqual(comFotoDeHoje(fotos, f("2026-12-04", [1, 3])).map((x) => x.acoes[1]), [1, 3]);
-  const dias = Array.from({ length: 400 }, (_, i) => new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10));
-  const serie = montarSerie(dias.map((d, i) => f(d, [100, 100 + i])), [], ["acoes"], "inicio", "2026-12-04");
-  const semanas = agrupar(serie, 120);
-  assert.ok(semanas.length <= 60 && semanas.length >= 57, String(semanas.length));
-  assert.equal(semanas.at(-1)!.data, serie.at(-1)!.data);
-  assert.equal(agrupar(serie.slice(0, 50)).length, 50);
+  // 10/10 a 04/12: fim de outubro, de novembro e o dia de hoje (mês atual)
+  const dias = Array.from({ length: 56 }, (_, i) => new Date(Date.UTC(2026, 9, 10 + i)).toISOString().slice(0, 10));
+  const valores = dias.map((d) => (d === "2026-10-31" ? 130 : d === "2026-11-30" ? 104 : 120));
+  const serie = mensal(montarSerie(dias.map((d, i) => f(d, [100, valores[i]])), [], ["acoes"], "inicio", "2026-12-04"));
+  assert.deepEqual(serie.map((p) => p.data), ["2026-10-31", "2026-11-30", "2026-12-04"]);
+  assert.deepEqual(serie.map((p) => p.saldo), [130, 104, 120]);
+  // drawdown refeito sobre os meses: pico em outubro (130), queda em novembro para 104 (−20%)
+  assert.equal(Number(serie[1].drawdown.toFixed(4)), -0.2);
+  assert.deepEqual(rotulosMensais(serie, "2026-12-04"), ["outubro de 2026", "novembro de 2026", "dezembro de 2026 (até hoje)"]);
+  // abaixo do início do período também conta como queda
+  const queda = mensal(montarSerie([f("2026-11-10", [100, 100]), f("2026-11-30", [100, 90])], [], ["acoes"], "inicio", "2026-12-04"));
+  assert.equal(Number(queda[0].drawdown.toFixed(4)), -0.1);
+  assert.deepEqual(mensal([]), []);
 });
 
 test("Patrimônio: eixo e formatos", () => {

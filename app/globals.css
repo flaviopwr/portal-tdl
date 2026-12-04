@@ -393,3 +393,15 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 .rel-anteriores ul{margin:10px 0 0;padding-left:20px;font-size:14px}
 .rel-anteriores li{margin:4px 0}
 .rel-anteriores span{color:var(--muted)}
+
+/* Portfolio: abas */
+.abas{display:flex;gap:4px;border-bottom:1px solid #D9D1BD;margin-bottom:22px;overflow-x:auto;scrollbar-width:none}
+.abas::-webkit-scrollbar{display:none}
+.abas button{flex:none;position:relative;min-height:48px;padding:0 20px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.abas button:hover{color:var(--navy)}
+.abas button.ativa{color:var(--navy)}
+.abas button.ativa::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--gold)}
+.abas button:focus-visible{outline:3px solid var(--gold);outline-offset:-3px;border-radius:8px}
+.em-breve{display:flex;align-items:center;justify-content:center;min-height:340px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.em-breve .display{font-size:clamp(40px,6vw,64px);color:var(--navy);letter-spacing:3px}
+@media(max-width:600px){.abas{gap:0}.abas button{flex:1 1 0;white-space:normal;padding:8px 6px;line-height:1.25;font-size:11.5px;letter-spacing:.6px}.abas button.ativa::after{left:6px;right:6px}.em-breve{min-height:240px}}

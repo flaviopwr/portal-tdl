@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { ItemDocumento } from "@/components/Interativos";
 import { ConteudoMembros } from "@/components/Membros";
-import { analises, destaquesSemana, proximaEdicao, relatorios } from "@/lib/conteudo";
+import { destaquesSemana, proximaEdicao, relatorios } from "@/lib/conteudo";
 import { dataBR, pct, seta } from "@/lib/formatos";
 import { hojeSP } from "@/lib/patrimonio";
 import { listarRelatorios, type Relatorio } from "@/lib/relatorios";
@@ -89,13 +88,12 @@ export default async function Estrategia() {
       <section className="page-head"><div className="wrap">
         <div className="eyebrow">Estratégia</div>
         <h1 className="display">Relatórios e análises do grupo</h1>
-        <p>O relatório semanal sai toda sexta. As análises aprofundam os temas que mexem com a carteira.</p>
       </div></section>
       <section className="band" style={{ paddingTop: 28 }}><div className="wrap">
         <ConteudoMembros
           previa={
             <div className="list" style={{ marginTop: 18 }}>
-              {[r, ...analises].map((d) => (
+              {[r].map((d) => (
                 <article className="item" key={d.id}>
                   <div className="meta"><span className="tag">{d.tipo}</span><span>{dataBR(d.data)}</span></div>
                   <h3>{d.titulo}</h3>
@@ -105,8 +103,6 @@ export default async function Estrategia() {
           }
         >
           <CartaoRelatorio lista={rel.itens} configurado={rel.configurado} erro={rel.erro} />
-          <div className="eyebrow" style={{ margin: "8px 0 14px" }}>Análises</div>
-          <div className="list">{analises.map((d) => <ItemDocumento key={d.id} d={d} />)}</div>
         </ConteudoMembros>
       </div></section>
     </>

@@ -20,20 +20,24 @@ type Props = {
   exemplo?: boolean;
   /** Marca o ponto mais baixo da série principal com um rótulo (drawdown). */
   rotuloMinimo?: (v: number) => string;
+  /** Pontos mensais: o eixo mostra meses (ou anos, em períodos longos). */
+  mensal?: boolean;
+  /** Texto da data na dica, um por ponto (ex.: "novembro de 2026"). */
+  rotulosDica?: string[];
 };
 
 const M = { esq: 74, dir: 104, cima: 14, baixo: 30 };
 const dia = (d: string) => Date.parse(`${d}T12:00:00Z`);
 
-function rotuloData(d: string, faixaDias: number): string {
+function rotuloData(d: string, faixaDias: number, mensal = false): string {
   const [a, m, di] = d.split("-");
-  if (faixaDias <= 92) return `${di}/${m}`;
+  if (faixaDias <= 92 && !mensal) return `${di}/${m}`;
   if (faixaDias <= 800) return `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(m) - 1]}/${a.slice(2)}`;
   return a;
 }
 
 /** Gráfico de série temporal em SVG: linha, barra ou montanha, com mira e dica ao passar o mouse ou usar as setas. */
-export function Grafico({ datas, series, tipo, altura, formatoEixo, formatoValor, topo, rotulo, rotuloMinimo }: Props) {
+export function Grafico({ datas, series, tipo, altura, formatoEixo, formatoValor, topo, rotulo, rotuloMinimo, mensal = false, rotulosDica }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState(800);
   const [ativo, setAtivo] = useState<number | null>(null);
@@ -87,12 +91,12 @@ export function Grafico({ datas, series, tipo, altura, formatoEixo, formatoValor
     // Sem rótulos repetidos (ex.: dois "2023" seguidos)
     const vistos = new Set<string>();
     return [...idx].filter((i) => {
-      const r = rotuloData(datas[i], geo.faixaDias);
+      const r = rotuloData(datas[i], geo.faixaDias, mensal);
       if (vistos.has(r)) return false;
       vistos.add(r);
       return true;
     });
-  }, [n, estreito, datas, geo.faixaDias]);
+  }, [n, estreito, datas, geo.faixaDias, mensal]);
 
   function indiceMaisPerto(px: number): number {
     if (n <= 1) return 0;
@@ -151,7 +155,7 @@ export function Grafico({ datas, series, tipo, altura, formatoEixo, formatoValor
           ))}
           {marcasX.map((i) => (
             <text key={i} x={geo.x(i)} y={altura - 8} textAnchor={i === 0 && !barras ? "start" : i === n - 1 && !barras ? "end" : "middle"} className="gr-eixo">
-              {rotuloData(datas[i], geo.faixaDias)}
+              {rotuloData(datas[i], geo.faixaDias, mensal)}
             </text>
           ))}
 
@@ -219,7 +223,7 @@ export function Grafico({ datas, series, tipo, altura, formatoEixo, formatoValor
 
         {dica !== null && (
           <div className="gr-dica" style={{ left: Math.min(Math.max(xDica + 12, 0), largura - 200), top: mg.cima }} role="status">
-            <div className="gr-dica-data">{datas[dica].split("-").reverse().join("/")}</div>
+            <div className="gr-dica-data">{rotulosDica?.[dica] ?? datas[dica].split("-").reverse().join("/")}</div>
             {series.filter((s) => !barras || s.principal).map((s) => (
               <div key={s.id} className="gr-dica-linha">
                 <svg width="14" height="4" aria-hidden="true"><line x1="0" x2="14" y1="2" y2="2" stroke={s.cor} strokeWidth={2} strokeDasharray={s.tracejado ? "4 3" : undefined} /></svg>

@@ -64,21 +64,29 @@ export function comFotoDeHoje(fotos: Foto[], hoje: Foto): Foto[] {
   return [...fotos.filter((f) => f.data !== hoje.data), hoje];
 }
 
-/** Para barras: no máximo `limite` barras, usando o último valor de cada semana ou mês. */
-export function agrupar(pontos: Ponto[], limite = 120): Ponto[] {
-  if (pontos.length <= limite) return pontos;
-  const chave = (d: string) => {
-    if (pontos.length <= limite * 7) {
-      const t = new Date(`${d}T12:00:00Z`);
-      const seg = new Date(t);
-      seg.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
-      return seg.toISOString().slice(0, 10);
-    }
-    return d.slice(0, 7);
-  };
-  const ultimo = new Map<string, Ponto>();
-  for (const p of pontos) ultimo.set(chave(p.data), p);
-  return [...ultimo.values()];
+/**
+ * Mês a mês: o último dia gravado de cada mês. O mês atual termina na foto de hoje, feita com as cotações mais recentes.
+ * A rentabilidade continua calculada dia a dia (mais precisa com aportes no meio do mês) e o índice parte de 1 no início
+ * do período; o drawdown é refeito sobre os meses, com o início do período como primeiro pico.
+ */
+export function mensal(pontos: Ponto[]): Ponto[] {
+  const fimDoMes = new Map<string, Ponto>();
+  for (const p of pontos) fimDoMes.set(p.data.slice(0, 7), p);
+  let pico = pontos.length ? pontos[0].indice : 1;
+  return [...fimDoMes.values()].map((p) => {
+    pico = Math.max(pico, p.indice);
+    return { ...p, drawdown: p.indice / pico - 1 };
+  });
+}
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** Rótulo de cada ponto mensal: "novembro de 2026", "dezembro de 2026 (até hoje)". */
+export function rotulosMensais(pontos: Ponto[], hoje: string): string[] {
+  return pontos.map((p) => {
+    const [a, m] = p.data.split("-");
+    const mes = `${MESES[Number(m) - 1]} de ${a}`;
+    return p.data === hoje ? `${mes} (até hoje)` : mes;
+  });
 }
 
 /** Rentabilidade do período (índice final − 1) e o pior drawdown. */

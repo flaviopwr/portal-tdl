@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { dataBR } from "@/lib/formatos";
 import {
-  CLASSES_IDS, PERIODOS, agrupar, comFotoDeHoje, hojeSP, montarSerie, reaisCurto, resumoSerie,
+  CLASSES_IDS, PERIODOS, comFotoDeHoje, hojeSP, mensal, montarSerie, reaisCurto, resumoSerie, rotulosMensais,
   type Foto, type Movimento, type Periodo,
 } from "@/lib/patrimonio";
 import { CLASSES, porcentagem, reais, type Classe } from "@/lib/portfolio";
@@ -141,9 +141,13 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
   const [tabela, setTabela] = useState(false);
   const hoje = hojeSP();
 
-  const serie = useMemo(() => montarSerie(comFotoDeHoje(fotos, fotoHoje), movimentos, classes, periodo, hoje), [fotos, fotoHoje, movimentos, classes, periodo, hoje]);
-  const exibida = tipo === "barra" ? agrupar(serie) : serie;
-  const { rentabilidade, piorQueda } = resumoSerie(serie);
+  // Cálculo dia a dia (aportes no meio do mês) e exibição mês a mês; o mês atual usa as cotações de agora
+  const diaria = useMemo(() => montarSerie(comFotoDeHoje(fotos, fotoHoje), movimentos, classes, periodo, hoje), [fotos, fotoHoje, movimentos, classes, periodo, hoje]);
+  const serie = useMemo(() => mensal(diaria), [diaria]);
+  const exibida = serie;
+  const rotulos = useMemo(() => rotulosMensais(serie, hoje), [serie, hoje]);
+  const { rentabilidade } = resumoSerie(diaria);
+  const piorQueda = serie.length ? Math.min(0, ...serie.map((p) => p.drawdown)) : 0;
   const atual = serie.at(-1);
   const todas = classes.length === CLASSES_IDS.length;
   const nomeSelecao = todas ? "carteira toda" : classes.map((c) => CLASSES.find((x) => x.id === c)!.titulo).join(" + ");
@@ -210,6 +214,7 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
           <div>
             <h3>Evolução patrimonial{exemplo && <span className="gr-exemplo">Dados de exemplo</span>}</h3>
             <p>{todas ? "Carteira toda" : nomeSelecao} · valor atual {atual ? reais(atual.saldo) : "—"} · investido {atual ? reais(atual.investido) : "—"}</p>
+            <p>Mês a mês, pelo valor no fim de cada mês; o mês atual usa as cotações mais recentes.</p>
           </div>
           {tipo !== "barra" && (
             <ul className="db-legenda" aria-label="Legenda">
@@ -222,8 +227,10 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
           datas={datas}
           tipo={tipo}
           altura={300}
+          mensal
+          rotulosDica={rotulos}
           exemplo={exemplo}
-          rotulo={`Evolução patrimonial da ${nomeSelecao}, ${PERIODOS.find((p) => p.id === periodo)!.rotulo.toLowerCase()}. Valor atual ${atual ? reais(atual.saldo) : "sem dados"}. Use as setas para percorrer os dias.`}
+          rotulo={`Evolução patrimonial da ${nomeSelecao}, ${PERIODOS.find((p) => p.id === periodo)!.rotulo.toLowerCase()}. Valor atual ${atual ? reais(atual.saldo) : "sem dados"}. Use as setas para percorrer os meses.`}
           formatoEixo={reaisCurto}
           formatoValor={reais}
           series={[
@@ -237,13 +244,15 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
         <div className="db-cab">
           <div>
             <h3>Drawdown{exemplo && <span className="gr-exemplo">Dados de exemplo</span>}</h3>
-            <p>Queda em relação ao pico anterior, descontando aportes e retiradas · pior queda no período: {porcentagem(piorQueda, false)}</p>
+            <p>Queda em relação ao pico anterior, mês a mês, descontando aportes e retiradas · pior queda no período: {porcentagem(piorQueda, false)}</p>
           </div>
         </div>
         <Grafico
           datas={datas}
           tipo={tipo}
           altura={180}
+          mensal
+          rotulosDica={rotulos}
           topo={0}
           exemplo={exemplo}
           rotulo={`Drawdown da ${nomeSelecao} no período. Pior queda ${porcentagem(piorQueda, false)}.`}
@@ -256,9 +265,9 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
 
       <Alocacao foto={fotoHoje} />
 
-      {serie.length < 2 && (
+      {diaria.length < 2 && (
         <p className="note">
-          O histórico começa em {dataBR(primeiraData)}. O portal grava o valor da sua carteira todos os dias às 19h, e o gráfico ganha um ponto por dia. Os períodos de 5 e 10 anos se completam com o tempo.
+          O histórico começa em {dataBR(primeiraData)}. O portal grava o valor da sua carteira todos os dias às 19h, e o gráfico ganha um ponto por mês (o do mês atual acompanha as cotações). Os períodos de 5 e 10 anos se completam com o tempo.
         </p>
       )}
 
@@ -269,12 +278,12 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
         <div className="pf-tabela db-tabela">
           <table>
             <thead>
-              <tr><th><span className="db-th">Data</span></th><th className="num"><span className="db-th">Patrimônio</span></th><th className="num"><span className="db-th">Total investido</span></th><th className="num"><span className="db-th">Rentabilidade acumulada</span></th><th className="num"><span className="db-th">Drawdown</span></th></tr>
+              <tr><th><span className="db-th">Mês</span></th><th className="num"><span className="db-th">Patrimônio</span></th><th className="num"><span className="db-th">Total investido</span></th><th className="num"><span className="db-th">Rentabilidade acumulada</span></th><th className="num"><span className="db-th">Drawdown</span></th></tr>
             </thead>
             <tbody>
-              {[...serie].reverse().slice(0, 60).map((p) => (
+              {serie.map((p, i) => ({ p, rotulo: rotulos[i] })).reverse().slice(0, 60).map(({ p, rotulo }) => (
                 <tr key={p.data}>
-                  <td>{dataBR(p.data)}</td>
+                  <td>{rotulo}</td>
                   <td className="num">{reais(p.saldo)}</td>
                   <td className="num">{reais(p.investido)}</td>
                   <td className="num">{porcentagem(p.indice - 1)}</td>
@@ -283,7 +292,7 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
               ))}
             </tbody>
           </table>
-          {serie.length > 60 && <p className="note" style={{ padding: "8px 12px", margin: 0 }}>Mostrando os 60 dias mais recentes do período.</p>}
+          {serie.length > 60 && <p className="note" style={{ padding: "8px 12px", margin: 0 }}>Mostrando os 60 meses mais recentes do período.</p>}
         </div>
       )}
     </div>
