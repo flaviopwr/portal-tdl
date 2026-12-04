@@ -1,13 +1,16 @@
 /**
  * Relatórios semanais guardados no Google Drive (pasta Finance/Report/reports e as subpastas de cada ano).
  *
- * O portal entra no Drive com uma conta de serviço do Google que só tem permissão de LEITURA nessa pasta.
- * O PDF nunca fica público: o portal busca o arquivo e entrega só para quem está logado.
+ * O portal lê o Drive como a conta de serviço "portal-relatorios", que só tem permissão de LEITURA nessa pasta,
+ * e entrega o PDF só para quem está logado. O PDF nunca fica público.
+ *
+ * Sem chave guardada: a Vercel dá a cada execução do portal um token OIDC de curta duração; o Google confere
+ * esse token (Workload Identity Federation) e devolve um acesso temporário, só leitura do Drive, em nome da conta.
  * Quando a tarefa semanal salva um PDF novo na pasta, ele aparece aqui sozinho (a lista é consultada a cada 10 minutos).
  *
- * Variáveis na Vercel: GOOGLE_SA_EMAIL, GOOGLE_SA_KEY (chave privada da conta de serviço) e RELATORIOS_PASTA_ID.
+ * Variáveis na Vercel (nenhuma é segredo): GCP_PROJECT_NUMBER, GCP_SERVICE_ACCOUNT_EMAIL,
+ * GCP_WORKLOAD_IDENTITY_POOL_ID, GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID e RELATORIOS_PASTA_ID.
  */
-import { createSign } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { modo } from "./fontes/rede";
 import { readFile } from "node:fs/promises";
@@ -15,41 +18,75 @@ import path from "node:path";
 
 export type Relatorio = { id: string; nome: string; data: string; tamanho: number | null };
 
-const email = () => (process.env.GOOGLE_SA_EMAIL ?? "").trim();
-/** Aceita a chave colada com quebras de linha reais ou com "\n" (como vem no JSON do Google). */
-const chavePrivada = () => (process.env.GOOGLE_SA_KEY ?? "").trim().replace(/^"|"$/g, "").replace(/\\n/g, "\n");
-const pasta = () => (process.env.RELATORIOS_PASTA_ID ?? "").trim();
+export type ConfigGoogle = { projeto: string; conta: string; pool: string; provedor: string };
+
+const ler = (n: string) => (process.env[n] ?? "").trim();
+const pasta = () => ler("RELATORIOS_PASTA_ID");
+const configGoogle = (): ConfigGoogle => ({
+  projeto: ler("GCP_PROJECT_NUMBER"),
+  conta: ler("GCP_SERVICE_ACCOUNT_EMAIL"),
+  pool: ler("GCP_WORKLOAD_IDENTITY_POOL_ID"),
+  provedor: ler("GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID"),
+});
 
 export function relatoriosConfigurados(): boolean {
-  return modo === "fixtures" || Boolean(email() && chavePrivada().includes("PRIVATE KEY") && /^[\w-]{10,}$/.test(pasta()));
+  if (modo === "fixtures") return true;
+  const c = configGoogle();
+  return /^\d{6,20}$/.test(c.projeto) && /@[\w.-]+\.iam\.gserviceaccount\.com$/.test(c.conta) && Boolean(c.pool && c.provedor) && /^[\w-]{10,}$/.test(pasta());
 }
 
-const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+/** Token OIDC que a Vercel entrega a cada execução (cabeçalho da requisição; variável de ambiente no build). */
+function tokenVercel(): string {
+  const contexto = (globalThis as Record<symbol, { get?: () => { headers?: Record<string, string> } } | undefined>)[Symbol.for("@vercel/request-context")];
+  const t = contexto?.get?.()?.headers?.["x-vercel-oidc-token"] ?? process.env.VERCEL_OIDC_TOKEN;
+  if (!t) throw new Error("token OIDC da Vercel ausente (ligue Settings › Security › OIDC federation)");
+  return t;
+}
 
-/** JWT assinado (RS256) que a conta de serviço troca por um token de acesso, só leitura do Drive. */
-export function montarJwt(conta: string, chave: string, agora = Math.floor(Date.now() / 1000)): string {
-  const cab = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const corpo = b64url(
-    JSON.stringify({ iss: conta, scope: "https://www.googleapis.com/auth/drive.readonly", aud: "https://oauth2.googleapis.com/token", iat: agora, exp: agora + 3600 }),
-  );
-  const assinatura = createSign("RSA-SHA256").update(`${cab}.${corpo}`).sign(chave);
-  return `${cab}.${corpo}.${b64url(assinatura)}`;
+type Buscar = (url: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * Troca o token da Vercel por um acesso do Google, só leitura do Drive, em nome da conta de serviço:
+ * 1) STS do Google confere o token (pool e provedor) e devolve um token federado;
+ * 2) IAM Credentials gera o token da conta de serviço com o escopo drive.readonly.
+ */
+export async function trocarTokenVercel(oidc: string, c: ConfigGoogle, buscar: Buscar = fetch): Promise<{ valor: string; expira: number }> {
+  const sts = await buscar("https://sts.googleapis.com/v1/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+      audience: `//iam.googleapis.com/projects/${c.projeto}/locations/global/workloadIdentityPools/${c.pool}/providers/${c.provedor}`,
+      scope: "https://www.googleapis.com/auth/cloud-platform",
+      requested_token_type: "urn:ietf:params:oauth:token-type:access_token",
+      subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+      subject_token: oidc,
+    }).toString(),
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!sts.ok) throw new Error(`Google STS recusou o token da Vercel (${sts.status}): ${(await sts.text()).slice(0, 200)}`);
+  const federado = ((await sts.json()) as { access_token?: string }).access_token;
+  if (!federado) throw new Error("Google STS não devolveu o token");
+
+  const r = await buscar(`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${c.conta}:generateAccessToken`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${federado}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ scope: ["https://www.googleapis.com/auth/drive.readonly"], lifetime: "3600s" }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`Google não deixou agir como a conta de serviço (${r.status}): ${(await r.text()).slice(0, 200)}`);
+  const j = (await r.json()) as { accessToken?: string; expireTime?: string };
+  if (!j.accessToken) throw new Error("Google não devolveu o acesso da conta de serviço");
+  const expira = Date.parse(j.expireTime ?? "") || Date.now() + 3_000_000;
+  return { valor: j.accessToken, expira };
 }
 
 let token: { valor: string; expira: number } | null = null;
 async function tokenDrive(): Promise<string> {
-  if (token && token.expira > Date.now() + 60_000) return token.valor;
-  const r = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: montarJwt(email(), chavePrivada()) }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!r.ok) throw new Error(`Google recusou a conta de serviço (${r.status})`);
-  const j = (await r.json()) as { access_token?: string; expires_in?: number };
-  if (!j.access_token) throw new Error("Google não devolveu o token");
-  token = { valor: j.access_token, expira: Date.now() + (j.expires_in ?? 3600) * 1000 };
+  if (token && token.expira > Date.now() + 120_000) return token.valor;
+  token = await trocarTokenVercel(tokenVercel(), configGoogle());
   return token.valor;
 }
 

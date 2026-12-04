@@ -58,7 +58,7 @@ Sem uma chave, ou se uma fonte cair, o bloco correspondente mostra o fechamento 
 | Portfolio: Tesouro | o mesmo CSV do Tesouro | a cada 6 h | Preço de resgate (PU de venda) de todos os títulos do dia. |
 | Portfolio: dólar das operações de cripto | Banco Central, API Olinda `CotacaoDolarPeriodo` (PTAX de venda) | a cada 6 h | A operação de cripto é informada em US$ e convertida pelo PTAX da data (fim de semana e feriado: último dia útil). |
 | Início: top 10 cripto | CoinGecko `coins/markets` em reais, por valor de mercado | a cada 10 min | Preço, variação de 24 h e valor de mercado; cita a CoinGecko com link. |
-| Estratégia: relatório semanal | Google Drive, pasta Finance › Report › reports, com conta de serviço só leitura | a cada 10 min | Só arquivos `Relatorio_Semanal_AAAA-MM-DD.pdf`; o PDF é entregue por `/relatorios/[id]` só para membros logados. |
+| Estratégia: relatório semanal | Google Drive, pasta Finance › Report › reports (e subpastas por ano), com conta de serviço só leitura via federação OIDC da Vercel (sem chave) | a cada 10 min | Só arquivos `Relatorio_Semanal_AAAA-MM-DD.pdf`; o PDF é entregue por `/relatorios/[id]` só para membros logados. |
 | Notícias | RSS do InfoMoney (feed geral, filtrado pelas categorias de mercado) e de Mercados do Money Times | a cada 15 min | Mostra título, resumo do portal e link para a matéria original. Loterias, futebol e afins ficam de fora. |
 
 O navegador do visitante **nunca** chama essas fontes: o servidor busca, guarda em cache e entrega a página pronta. Isso protege as chaves, respeita os limites gratuitos e deixa o site rápido.
@@ -104,7 +104,7 @@ components/          cabeçalho, rodapé, popup de login, ticker, cartões
 lib/dados.ts         busca cada fonte, guarda em cache e cai para o exemplo se falhar
 lib/operacoes.ts     operações de compra e venda: preço médio, fluxos e validação (testável)
 lib/carteira-servidor.ts  carteira anônima: código do membro (HMAC) e chamadas ao banco, só no servidor
-lib/relatorios.ts    relatórios semanais no Google Drive (conta de serviço só leitura)
+lib/relatorios.ts    relatórios semanais no Google Drive (conta de serviço só leitura, federação OIDC da Vercel, sem chave)
 lib/fontes/          leitores de cada fonte (sem rede, testáveis) e acesso à rede
 lib/exemplo.ts       dados de exemplo (fechamento de 27/11/2026)
 lib/conteudo.ts      relatórios e análises (vão para o banco na fase 5)

@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHmac, createVerify, generateKeyPairSync } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   fluxoDaOperacao, posicoesDeOperacoes, precoCripto, somarMovimento, totalOperacao, validarOperacao,
   type FormOperacao, type Operacao,
 } from "../lib/operacoes";
 import { lerCoinGeckoMercado, lerPtax } from "../lib/fontes/leitores";
-import { lerListaDrive, montarJwt } from "../lib/relatorios";
+import { lerListaDrive, trocarTokenVercel } from "../lib/relatorios";
 import { donoDe } from "../lib/carteira-servidor";
 
 const fx = (n: string) => readFileSync(new URL(`../fixtures/${n}`, import.meta.url), "utf8");
@@ -100,14 +100,25 @@ test("Relatórios: só PDFs Relatorio_Semanal, do mais novo para o mais velho", 
   assert.equal(l[0].tamanho, 2655651);
 });
 
-test("Relatórios: JWT da conta de serviço assinado com RS256 e escopo só leitura", () => {
-  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-  const jwt = montarJwt("portal@projeto.iam.gserviceaccount.com", privateKey.export({ type: "pkcs8", format: "pem" }).toString(), 1_800_000_000);
-  const [cab, corpo, ass] = jwt.split(".");
-  const dados = JSON.parse(Buffer.from(corpo, "base64url").toString());
-  assert.equal(dados.scope, "https://www.googleapis.com/auth/drive.readonly");
-  assert.equal(dados.exp - dados.iat, 3600);
-  assert.ok(createVerify("RSA-SHA256").update(`${cab}.${corpo}`).verify(publicKey, Buffer.from(ass, "base64url")));
+test("Relatórios: token da Vercel trocado no Google (STS) e acesso só leitura do Drive", async () => {
+  const chamadas: { url: string; init: RequestInit }[] = [];
+  const buscar = async (url: string, init: RequestInit) => {
+    chamadas.push({ url, init });
+    if (url.startsWith("https://sts.googleapis.com/")) return new Response(JSON.stringify({ access_token: "federado" }), { status: 200 });
+    return new Response(JSON.stringify({ accessToken: "drive", expireTime: "2026-12-04T19:00:00Z" }), { status: 200 });
+  };
+  const t = await trocarTokenVercel("oidc-da-vercel", { projeto: "123456789012", conta: "portal-relatorios@portal-tdl.iam.gserviceaccount.com", pool: "vercel", provedor: "vercel" }, buscar);
+  assert.equal(t.valor, "drive");
+  assert.equal(t.expira, Date.parse("2026-12-04T19:00:00Z"));
+  const sts = new URLSearchParams(String(chamadas[0].init.body));
+  assert.equal(sts.get("subject_token"), "oidc-da-vercel");
+  assert.equal(sts.get("audience"), "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/vercel/providers/vercel");
+  assert.equal(sts.get("grant_type"), "urn:ietf:params:oauth:grant-type:token-exchange");
+  assert.match(chamadas[1].url, /serviceAccounts\/portal-relatorios@portal-tdl\.iam\.gserviceaccount\.com:generateAccessToken$/);
+  assert.equal((chamadas[1].init.headers as Record<string, string>).Authorization, "Bearer federado");
+  assert.deepEqual(JSON.parse(String(chamadas[1].init.body)).scope, ["https://www.googleapis.com/auth/drive.readonly"]);
+  // recusa do Google vira erro com o motivo
+  await assert.rejects(trocarTokenVercel("x", { projeto: "1", conta: "a", pool: "p", provedor: "v" }, async () => new Response("invalid_grant", { status: 400 })), /STS recusou/);
 });
 
 test("Carteira anônima: código estável, sem o id e igual ao do banco", () => {

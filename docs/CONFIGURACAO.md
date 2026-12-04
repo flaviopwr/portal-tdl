@@ -50,8 +50,10 @@ Conta **TDL** (plano Hobby), projeto **portal-tdl**, importado do GitHub.
 | `BRAPI_TOKEN` | Opcional (a lista de ações funciona sem) | — | sim | não usado |
 | `FOTOS_CHAVE` | Chave do servidor: o portal só lê e grava carteiras com ela (valor mostrado no fim do SQL 0005) | Production | sim | cadastrar após o SQL 0005 |
 | `CARTEIRA_PSEUDONIMO` | Chave que transforma cada membro em um código anônimo na carteira. **Fica só na Vercel, nunca no banco.** Gerar uma vez (64 caracteres, ver abaixo) e **guardar uma cópia** no gerenciador de senhas: se for perdida ou trocada, as carteiras ficam inacessíveis | Production | sim | cadastrar antes da publicação de 04/12 |
-| `GOOGLE_SA_EMAIL` | E-mail da conta de serviço que lê os relatórios no Google Drive (`…@….iam.gserviceaccount.com`) | Production | não | ver *Google Drive (relatórios)* |
-| `GOOGLE_SA_KEY` | Chave privada dessa conta de serviço (o campo `private_key` do arquivo JSON, inteiro, de `-----BEGIN` a `END PRIVATE KEY-----`) | Production | sim | ver *Google Drive (relatórios)* |
+| `GCP_PROJECT_NUMBER` | Número do projeto Portal TDL no Google Cloud (relatório semanal) | Production | não | ver *Google Drive (relatórios)* |
+| `GCP_SERVICE_ACCOUNT_EMAIL` | E-mail da conta de serviço `portal-relatorios@….iam.gserviceaccount.com` | Production | não | ver *Google Drive (relatórios)* |
+| `GCP_WORKLOAD_IDENTITY_POOL_ID` | `vercel` | Production | não | ver *Google Drive (relatórios)* |
+| `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` | `vercel` | Production | não | ver *Google Drive (relatórios)* |
 | `RELATORIOS_PASTA_ID` | Pasta dos PDFs no Drive: `128CiAk8B20CktQBrdiapFSDnczPMnLJ8` (Finance › Report › reports; o portal lê também as subpastas de cada ano) | Production | não | ver *Google Drive (relatórios)* |
 | `COINGECKO_DEMO_KEY` | Opcional: chave grátis (Demo) da CoinGecko, se os preços de cripto do Portfolio falharem por limite | Production | sim | não usado |
 
@@ -98,16 +100,20 @@ Encaminhamento de domínio da GoDaddy desligado. O https é emitido pela Vercel.
 
 ## Google Drive (relatórios)
 
-Os PDFs continuam na pasta onde a tarefa semanal já salva (Finance › Report › reports). O portal lê essa pasta com uma **conta de serviço só de leitura** e entrega o PDF só para quem está logado; o arquivo nunca fica público.
+Os PDFs continuam na pasta onde a tarefa semanal já salva (Finance › Report › reports › 2026, 2027…). O portal lê essa pasta como a conta de serviço **portal-relatorios**, que só tem permissão de **leitura**, e entrega o PDF só para quem está logado; o arquivo nunca fica público.
 
-1. [console.cloud.google.com](https://console.cloud.google.com), projeto **Portal TDL** › *APIs e serviços › Biblioteca* › **Google Drive API** › Ativar.
-2. *IAM e administrador › Contas de serviço* › **Criar conta de serviço**: nome `portal-relatorios`, sem papéis (pular as etapas 2 e 3) › Concluir.
-3. Abra a conta criada › *Chaves* › **Adicionar chave › Criar nova chave › JSON**. O arquivo baixa no seu computador (é um segredo: não envie por e-mail nem cole em chats).
-4. No Google Drive, na pasta **reports** (não na subpasta 2026) › *Compartilhar* › cole o e-mail da conta de serviço (`portal-relatorios@….iam.gserviceaccount.com`) como **Leitor** › desmarque "Notificar" › Compartilhar.
-5. Na Vercel (Production): `GOOGLE_SA_EMAIL` = o `client_email` do JSON; `GOOGLE_SA_KEY` = o `private_key` do JSON (pode colar com os `\n`); `RELATORIOS_PASTA_ID` = `128CiAk8B20CktQBrdiapFSDnczPMnLJ8`. Redeploy.
-6. Apague o arquivo JSON do computador (ou guarde no gerenciador de senhas).
+**Sem chave guardada.** A organização do Google Cloud bloqueia chaves de conta de serviço (política `iam.disableServiceAccountKeyCreation`, ligada por padrão). Por isso o portal usa a **federação OIDC da Vercel**: a cada execução, a Vercel entrega ao portal um token de curta duração; o Google confere esse token (Workload Identity Federation) e devolve um acesso temporário, só leitura do Drive, em nome da conta de serviço. Não existe arquivo de chave para vazar.
+
+1. **Vercel:** o *slug* do time está no endereço do projeto (`vercel.com/SLUG/portal-tdl`). Em *Settings › Security › Secure backend access with OIDC federation*, escolher **Team** › Save.
+2. **Google Cloud, projeto Portal TDL:** ligar as APIs **Google Drive**, **IAM Service Account Credentials** e **Security Token Service**.
+3. *IAM & Admin › Workload Identity Federation › Create pool*: nome `Vercel`, ID `vercel`. Provedor **OpenID Connect (OIDC)**, nome `Vercel`, ID `vercel`, Issuer `https://oidc.vercel.com/SLUG`, JWK vazio, **Allowed audiences** = `https://vercel.com/SLUG`. Atributo `google.subject` = `assertion.sub`.
+4. *IAM & Admin › Service Accounts*: conta `portal-relatorios` (sem papéis no projeto). Em *Principals with access › Grant access*, principal `principal://iam.googleapis.com/projects/NÚMERO/locations/global/workloadIdentityPools/vercel/subject/owner:SLUG:project:portal-tdl:environment:production`, papel **Workload Identity User**. Só a produção do portal-tdl consegue agir como a conta.
+5. **Google Drive:** pasta **reports** (não a subpasta 2026) › Compartilhar › e-mail da conta de serviço como **Leitor**, sem notificar.
+6. **Vercel (Production):** `GCP_PROJECT_NUMBER`, `GCP_SERVICE_ACCOUNT_EMAIL`, `GCP_WORKLOAD_IDENTITY_POOL_ID` = `vercel`, `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` = `vercel`, `RELATORIOS_PASTA_ID` = `128CiAk8B20CktQBrdiapFSDnczPMnLJ8`. Redeploy.
 
 O portal consulta a pasta a cada 10 minutos: quando a tarefa de sexta salvar `Relatorio_Semanal_AAAA-MM-DD.pdf`, o link da página Estratégia passa a apontar para ele sozinho. Só entram arquivos com esse nome, na pasta reports ou nas subpastas de cada ano (2026, 2027...).
+
+**Se o link não aparecer:** "Não foi possível consultar o relatório agora" na Estratégia quer dizer que o Google recusou; o motivo fica nos registros da Vercel (*Logs*, procure por `[relatorios]`). Causas comuns: OIDC desligado na Vercel, slug diferente no Issuer ou no principal, API não ligada, pasta não compartilhada.
 
 ## Google (login)
 
@@ -137,7 +143,7 @@ O portal consulta a pasta a cada 10 minutos: quando a tarefa de sexta salvar `Re
 | Client secret do Google | Google Cloud › Clients › Portal TDL web › novo secret › colar no Supabase › apagar o antigo |
 | `CRON_SECRET` | gerar outro texto aleatório › trocar a variável na Vercel › Redeploy |
 | `FOTOS_CHAVE` | SQL Editor: `update privado.config set valor = encode(extensions.gen_random_bytes(24), 'hex') where nome = 'chave_fotos' returning valor;` › trocar na Vercel › Redeploy |
-| Chave da conta de serviço do Google | Google Cloud › Contas de serviço › portal-relatorios › Chaves › criar nova › trocar `GOOGLE_SA_KEY` › Redeploy › apagar a chave antiga |
+| Acesso ao Drive dos relatórios | Não há chave: para cortar o acesso, remova o compartilhamento da pasta reports ou o principal da conta `portal-relatorios` |
 | `CARTEIRA_PSEUDONIMO` | Não troque sozinho: trocar exige recalcular o código de todas as carteiras com a chave antiga e a nova ao mesmo tempo (peça o SQL de troca antes). Se só a chave vazou e o banco não, o risco é baixo: sozinha ela não abre nada |
 | Senha do banco Supabase | *Project Settings › Database › Reset database password* (o portal não usa) |
 
