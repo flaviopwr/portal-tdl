@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { ConteudoMembros } from "@/components/Membros";
-import { destaquesSemana, proximaEdicao, relatorios } from "@/lib/conteudo";
+import { destaquesSemana, relatorios } from "@/lib/conteudo";
 import { dataBR, pct, seta } from "@/lib/formatos";
-import { hojeSP } from "@/lib/patrimonio";
 import { listarRelatorios, type Relatorio } from "@/lib/relatorios";
 
 export const metadata: Metadata = { title: "Estratégia" };
@@ -16,17 +15,6 @@ function semanaDe(sexta: string): string {
   return mes(ini) === mes(fim)
     ? `Semana de ${ini.getUTCDate()} a ${fim.getUTCDate()} de ${mes(fim)}`
     : `Semana de ${ini.getUTCDate()} de ${mes(ini)} a ${fim.getUTCDate()} de ${mes(fim)}`;
-}
-
-/** Próxima sexta-feira (hoje, se for sexta e a edição de hoje ainda não saiu). */
-function proximaSexta(hoje: string, ultima: string | undefined): string {
-  let d = new Date(`${hoje}T12:00:00Z`);
-  for (let i = 0; i < 14; i++) {
-    const iso = d.toISOString().slice(0, 10);
-    if (d.getUTCDay() === 5 && (!ultima || iso > ultima)) return iso;
-    d = new Date(d.getTime() + 864e5);
-  }
-  return proximaEdicao;
 }
 
 function CartaoRelatorio({ lista, configurado, erro }: { lista: Relatorio[]; configurado: boolean; erro: boolean }) {
@@ -75,7 +63,6 @@ function CartaoRelatorio({ lista, configurado, erro }: { lista: Relatorio[]; con
           </ul>
         </details>
       )}
-      <p className="note">Novo relatório toda sexta à noite: o link se atualiza sozinho. Próxima edição: sexta, {dataBR(proximaSexta(hojeSP(), ultimo?.data))}.</p>
     </article>
   );
 }
