@@ -88,7 +88,8 @@ Publicado na Vercel a partir deste repositório: cada envio à `main` vai ao ar 
 app/                 páginas (início, notícias, mercado, estratégia, busca)
 app/auth/            retorno do login (Google, X, Facebook) e links de e-mail
 app/conta/           configurações do perfil (com excluir conta) e criar nova senha
-app/portfolio/       carteira do membro (login obrigatório)
+app/portfolio/       carteira do membro (login obrigatório), com Dashboard de evolução patrimonial e drawdown
+app/api/diario/      tarefa diária: mantém o Supabase ativo e grava o histórico das carteiras
 app/api/manter-ativo tarefa diária que evita a pausa do Supabase grátis
 middleware.ts        renova a sessão a cada visita
 supabase/migracoes/  SQL do banco (rodar cada arquivo uma vez no Supabase, em ordem)

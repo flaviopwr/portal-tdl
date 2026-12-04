@@ -28,6 +28,7 @@ Esta Política vale para todo o portal tiodalanchaclub.com.br. Ela não vale par
 | Datas de criação da conta e do último acesso, endereço IP e navegador usados no login | Registrados pelo nosso fornecedor de login, para segurança |
 | **Opcionais:** telefone, ano de nascimento, principal corretora, faixa de valor investido, estado e cidade | Informados por você na página Configurações, só se quiser |
 | **Carteira do Portfolio:** ativos, quantidades e preços médios que você cadastrar | Informados por você na página Portfolio, só se quiser usar |
+| **Histórico da carteira:** valor investido e valor atual de cada classe (ações, cripto, Tesouro, ETFs) a cada dia, e os aportes e retiradas de quando você inclui, edita ou remove um ativo | Calculado pelo portal a partir da sua carteira, todo dia às 19h e quando você abre o Portfolio |
 
 Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do valor investido guardamos só a **faixa** que você escolher (por exemplo, "de R$ 50 mil a R$ 200 mil"), nunca o valor exato. Os campos opcionais podem ser apagados a qualquer momento em Configurações.
 
@@ -41,6 +42,7 @@ Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do val
 | Cookies estritamente necessários para manter você conectado | Legítimo interesse (art. 7º, IX) |
 | Enviar e-mails sobre a sua conta (confirmação de cadastro e troca de senha), quando o cadastro por e-mail estiver disponível | Execução do contrato (art. 7º, V) |
 | Guardar a sua carteira e calcular saldos e variações com os preços do dia, para mostrar só a você na página Portfolio | Execução do contrato (art. 7º, V): é o serviço que você escolhe usar |
+| Guardar o histórico diário da carteira para mostrar a você os gráficos de evolução patrimonial e de drawdown | Execução do contrato (art. 7º, V) |
 | Guardar os dados opcionais do perfil, falar com você pelo telefone sobre a sua conta (se você informar) e conhecer, de forma agregada, o perfil dos membros para planejar os conteúdos do portal | Consentimento (art. 7º, I): você escolhe preencher e pode apagar quando quiser |
 
 Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. A sua carteira do Portfolio é visível só para você: não a usamos para recomendar ativos, não a compartilhamos e não a usamos em estatísticas. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
@@ -85,6 +87,7 @@ Também podemos compartilhar dados quando a lei exigir ou por ordem de autoridad
 - **Dados da conta e do perfil:** enquanto a conta existir. Em **Configurações › Excluir conta**, a conta, o perfil (inclusive os dados opcionais e a data do aceite) e os registros de login ligados a ela são apagados na hora. Se preferir pedir por e-mail, apagamos em até 30 dias.
 - **Dados opcionais do perfil:** até você apagá-los em Configurações ou excluir a conta.
 - **Carteira do Portfolio:** até você remover o ativo ou excluir a conta (a exclusão da conta apaga a carteira inteira na hora).
+- **Histórico da carteira:** enquanto a conta existir, para os gráficos mostrarem até 10 anos; remover um ativo não apaga os dias já registrados. A exclusão da conta apaga todo o histórico na hora.
 - **Registros técnicos de acesso da hospedagem:** pelo prazo definido pelo fornecedor, em geral poucos dias.
 - Cópias de segurança mantidas pelos fornecedores são apagadas nos ciclos normais deles.
 

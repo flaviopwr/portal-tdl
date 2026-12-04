@@ -213,7 +213,7 @@ export function Configuracoes({ dados }: { dados: DadosIniciais }) {
             <li>sua conta e o acesso à área de membros;</li>
             <li>nome, e-mail e foto;</li>
             <li>telefone, ano de nascimento, corretora, faixa de valor, estado e cidade;</li>
-            <li>sua carteira no Portfolio;</li>
+            <li>sua carteira no Portfolio e o histórico dela;</li>
             <li>os registros dos seus logins.</li>
           </ul>
           <p>Você pode criar uma conta nova quando quiser, mas os dados de hoje não voltam.</p>

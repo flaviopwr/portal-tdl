@@ -7,7 +7,9 @@ import {
   CLASSES, CRIPTOS, LIMITE_POSICOES, calcularCarteira, porcentagem, quantidade, reais, validarPosicao,
   type Classe, type LinhaCalculada, type NovaPosicao, type Posicao,
 } from "@/lib/portfolio";
+import { CLASSES_IDS, hojeSP, type Foto, type Movimento } from "@/lib/patrimonio";
 import { Aviso } from "./Aviso";
+import { Dashboard } from "./Dashboard";
 import { BotaoLogin, useSessao } from "./Sessao";
 
 /** Preços enviados pelo servidor (compactos). */
@@ -35,6 +37,37 @@ const EXEMPLO: Posicao[] = [
   { id: "e9", classe: "etfs", ativo: "IVVB11", quantidade: 40, preco_medio: 365 },
 ];
 
+/** Só no login simulado: histórico inventado para mostrar os gráficos (o gráfico diz "Dados de exemplo"). */
+function historicoExemplo(hoje: Foto): { fotos: Foto[]; movimentos: Movimento[] } {
+  let semente = 20231;
+  const aleatorio = () => ((semente = (semente * 48271) % 2147483647) / 2147483647);
+  const normal = () => Math.sqrt(-2 * Math.log(aleatorio() || 1e-9)) * Math.cos(2 * Math.PI * aleatorio());
+  const vol: Record<Classe, number> = { acoes: 0.012, cripto: 0.02, tesouro: 0.0012, etfs: 0.01 };
+  const ini = Date.UTC(2023, 0, 2);
+  const fim = Date.parse(`${hoje.data}T00:00:00Z`);
+  const dias: string[] = [];
+  for (let t = ini; t < fim; t += 864e5) dias.push(new Date(t).toISOString().slice(0, 10));
+  const fotos: Foto[] = dias.map((d) => ({ data: d, acoes: [0, 0], cripto: [0, 0], tesouro: [0, 0], etfs: [0, 0] }));
+  const movimentos: Movimento[] = [];
+  for (const c of CLASSES_IDS) {
+    const [invFim, saldoFim] = hoje[c];
+    if (invFim <= 0) continue;
+    const g: number[] = [1];
+    for (let i = 1; i < dias.length; i++) g.push(g[i - 1] * Math.exp(normal() * vol[c] + 0.0002));
+    const ajuste = saldoFim / invFim / (g[g.length - 1] || 1);
+    let inv = invFim * 0.35;
+    const passo = (invFim - inv) / Math.max(1, Math.round(dias.length / 30));
+    dias.forEach((d, i) => {
+      if (i > 0 && d.endsWith("-05") && inv + passo <= invFim + 1e-6) {
+        inv += passo;
+        movimentos.push({ data: d, classe: c, valor: passo * g[i] * ajuste });
+      }
+      fotos[i][c] = [inv, inv * g[i] * ajuste];
+    });
+  }
+  return { fotos, movimentos };
+}
+
 /** Sem login: mostra o aviso e já abre o login; depois de entrar, a pessoa volta para esta página. */
 export function PortfolioEntrar() {
   const { membro, abrirLogin } = useSessao();
@@ -59,12 +92,20 @@ export function PortfolioEntrar() {
 type Ordem = { coluna: keyof LinhaCalculada | "pct"; desc: boolean };
 type Edicao = { classe: Classe; posicao?: LinhaCalculada } | null;
 
-export function Portfolio({ modo, inicial, precos }: { modo: "real" | "simulado"; inicial: Posicao[] | null; precos: Precos }) {
+export function Portfolio({ modo, inicial, precos, historico }: {
+  modo: "real" | "simulado";
+  inicial: Posicao[] | null;
+  precos: Precos;
+  /** Fotos diárias e movimentos; nulo quando as tabelas ainda não existem no banco (SQL 0004). */
+  historico: { fotos: Foto[]; movimentos: Movimento[] } | null;
+}) {
   const { membro } = useSessao();
   const real = modo === "real";
   const supabase = useMemo(() => (real ? criarClienteNavegador() : null), [real]);
   const [posicoes, setPosicoes] = useState<Posicao[]>(() => inicial ?? EXEMPLO);
-  const [abertas, setAbertas] = useState<Set<string>>(() => new Set());
+  const [abertas, setAbertas] = useState<Set<string>>(() => new Set(["dashboard"]));
+  const [movimentos, setMovimentos] = useState<Movimento[]>(() => historico?.movimentos ?? []);
+  const [semHistorico, setSemHistorico] = useState(false);
   const [edicao, setEdicao] = useState<Edicao>(null);
   const [remover, setRemover] = useState<LinhaCalculada | null>(null);
 
@@ -82,6 +123,50 @@ export function Portfolio({ modo, inicial, precos }: { modo: "real" | "simulado"
       }),
     [posicoes, b3, cripto, tesouro],
   );
+
+  const precoDe = (classe: Classe, ativo: string): number | null => {
+    const p = classe === "cripto" ? cripto.get(ativo)?.preco : classe === "tesouro" ? tesouro.get(ativo)?.preco : b3.get(ativo)?.preco;
+    return p !== undefined && Number.isFinite(p) && p > 0 ? p : null;
+  };
+
+  // Foto de agora, por classe: [investido, saldo]
+  const hoje = hojeSP();
+  const fotoHoje = useMemo<Foto>(() => {
+    const f = { data: hoje } as Foto;
+    for (const s of calculo.sessoes) f[s.classe] = [s.investido, s.saldo];
+    return f;
+  }, [calculo, hoje]);
+
+  // Login simulado: histórico de exemplo (?historico=hoje mostra como fica no primeiro dia)
+  const [exemploHist, setExemploHist] = useState<{ fotos: Foto[]; movimentos: Movimento[] } | null>(null);
+  useEffect(() => {
+    if (real) return;
+    setExemploHist(new URLSearchParams(window.location.search).get("historico") === "hoje" ? { fotos: [], movimentos: [] } : historicoExemplo(fotoHoje));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [real]);
+
+  // Grava a foto de hoje (a tarefa das 19h sobrescreve com os preços de fechamento)
+  useEffect(() => {
+    if (!supabase || !historico || semHistorico) return;
+    const t = setTimeout(async () => {
+      const { error } = await supabase.from("patrimonio_diario").upsert({
+        data: fotoHoje.data,
+        acoes_investido: round2(fotoHoje.acoes[0]), acoes_saldo: round2(fotoHoje.acoes[1]),
+        cripto_investido: round2(fotoHoje.cripto[0]), cripto_saldo: round2(fotoHoje.cripto[1]),
+        tesouro_investido: round2(fotoHoje.tesouro[0]), tesouro_saldo: round2(fotoHoje.tesouro[1]),
+        etfs_investido: round2(fotoHoje.etfs[0]), etfs_saldo: round2(fotoHoje.etfs[1]),
+        atualizado_em: new Date().toISOString(),
+      }, { onConflict: "usuario_id,data" });
+      if (error) setSemHistorico(true);
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [supabase, historico, semHistorico, fotoHoje]);
+
+  async function registrarMovimento(classe: Classe, valor: number) {
+    if (!Number.isFinite(valor) || Math.abs(valor) < 0.005) return;
+    setMovimentos((ms) => [...ms, { data: hojeSP(), classe, valor }]);
+    if (supabase && historico) await supabase.from("movimentos").insert({ classe, valor: round2(valor) });
+  }
 
   if (!real && !membro) return <PortfolioEntrar />;
 
@@ -101,8 +186,12 @@ export function Portfolio({ modo, inicial, precos }: { modo: "real" | "simulado"
     if (!v.ok) return Object.values(v.erros)[0] ?? "Confira os campos.";
     if (!id && posicoes.some((p) => p.classe === classe && p.ativo === v.dados.ativo)) return "Esse ativo já está na carteira. Use Editar na linha dele.";
     if (!id && posicoes.length >= LIMITE_POSICOES) return `Limite de ${LIMITE_POSICOES} ativos na carteira.`;
+    const preco = precoDe(classe, v.dados.ativo) ?? v.dados.preco_medio;
+    const anterior = id ? posicoes.find((p) => p.id === id) : undefined;
+    const fluxo = (v.dados.quantidade - (anterior?.quantidade ?? 0)) * preco;
     if (!supabase) {
       setPosicoes((ps) => (id ? ps.map((p) => (p.id === id ? { ...p, ...v.dados } : p)) : [...ps, { id: `s${Date.now()}`, ...v.dados }]));
+      await registrarMovimento(classe, fluxo);
       return null;
     }
     if (id) {
@@ -112,11 +201,13 @@ export function Portfolio({ modo, inicial, precos }: { modo: "real" | "simulado"
         .eq("id", id);
       if (error) return "Não foi possível salvar agora. Tente de novo.";
       setPosicoes((ps) => ps.map((p) => (p.id === id ? { ...p, quantidade: v.dados.quantidade, preco_medio: v.dados.preco_medio } : p)));
+      await registrarMovimento(classe, fluxo);
       return null;
     }
     const { data, error } = await supabase.from("posicoes").insert(v.dados).select("id").single();
     if (error) return error.code === "23505" ? "Esse ativo já está na carteira. Use Editar na linha dele." : error.message.includes("Limite") ? error.message : "Não foi possível salvar agora. Tente de novo.";
     setPosicoes((ps) => [...ps, { id: String(data.id), ...v.dados }]);
+    await registrarMovimento(classe, fluxo);
     return null;
   }
 
@@ -126,6 +217,7 @@ export function Portfolio({ modo, inicial, precos }: { modo: "real" | "simulado"
       if (error) return "Não foi possível remover agora. Tente de novo.";
     }
     setPosicoes((ps) => ps.filter((p) => p.id !== l.id));
+    await registrarMovimento(l.classe, -l.quantidade * (l.precoAtual ?? l.preco_medio));
     return null;
   }
 
@@ -138,7 +230,17 @@ export function Portfolio({ modo, inicial, precos }: { modo: "real" | "simulado"
         <Barra id="dashboard" titulo="Dashboard" detalhe={`${posicoes.length} ${posicoes.length === 1 ? "ativo" : "ativos"}`} investido={t.investido} saldo={t.saldo} variacao={t.variacao} aberta={abertas.has("dashboard")} aoClicar={() => alternar("dashboard")} />
         {abertas.has("dashboard") && (
           <div className="pf-corpo" id="pf-dashboard">
-            <p className="pf-embreve">Em breve: a visão geral da carteira, com gráficos por classe e evolução. Vamos definir juntos.</p>
+            {real && !historico ? (
+              <p className="err" role="alert">O histórico ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0004_patrimonio.sql</code> no Supabase.)</p>
+            ) : (
+              <Dashboard
+                fotos={real ? historico!.fotos : exemploHist?.fotos ?? []}
+                movimentos={real ? movimentos : [...(exemploHist?.movimentos ?? []), ...movimentos]}
+                fotoHoje={fotoHoje}
+                exemplo={!real && (exemploHist?.fotos.length ?? 0) > 0}
+                aviso={semHistorico ? "Não foi possível gravar a foto de hoje agora; o gráfico usa os valores da tela." : null}
+              />
+            )}
           </div>
         )}
       </section>
@@ -380,4 +482,8 @@ function ConfirmarRemocao({ linha, aoFechar, aoConfirmar }: { linha: LinhaCalcul
       </div>
     </Aviso>
   );
+}
+
+function round2(v: number): number {
+  return Math.round(v * 100) / 100;
 }

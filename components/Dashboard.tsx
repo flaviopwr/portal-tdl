@@ -1,0 +1,206 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { dataBR } from "@/lib/formatos";
+import {
+  CLASSES_IDS, PERIODOS, agrupar, comFotoDeHoje, hojeSP, montarSerie, reaisCurto, resumoSerie,
+  type Foto, type Movimento, type Periodo,
+} from "@/lib/patrimonio";
+import { CLASSES, porcentagem, reais, type Classe } from "@/lib/portfolio";
+import { Grafico, type TipoGrafico } from "./Grafico";
+
+const COR_PATRIMONIO = "#2E5A9C";
+const COR_INVESTIDO = "#B08A2E";
+const COR_QUEDA = "#B8322A";
+const TIPOS: { id: TipoGrafico; rotulo: string }[] = [
+  { id: "linha", rotulo: "Linha" },
+  { id: "barra", rotulo: "Barra" },
+  { id: "montanha", rotulo: "Montanha" },
+];
+
+/** Menu suspenso simples (fecha ao clicar fora ou com Esc). */
+function Suspenso({ rotulo, icone, children, largura = 220 }: { rotulo: ReactNode; icone?: ReactNode; children: ReactNode; largura?: number }) {
+  const [aberto, setAberto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setAberto(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", fora);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [aberto]);
+  return (
+    <div className="db-susp" ref={ref}>
+      <button type="button" className="db-botao" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
+        {icone}
+        {rotulo}
+        <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+      </button>
+      {aberto && <div className="db-painel" style={{ width: largura }}>{children}</div>}
+    </div>
+  );
+}
+
+export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
+  fotos: Foto[];
+  movimentos: Movimento[];
+  fotoHoje: Foto;
+  exemplo: boolean;
+  aviso?: string | null;
+}) {
+  const [periodo, setPeriodo] = useState<Periodo>("ano");
+  const [tipo, setTipo] = useState<TipoGrafico>("montanha");
+  const [classes, setClasses] = useState<Classe[]>(CLASSES_IDS);
+  const [tabela, setTabela] = useState(false);
+  const hoje = hojeSP();
+
+  const serie = useMemo(() => montarSerie(comFotoDeHoje(fotos, fotoHoje), movimentos, classes, periodo, hoje), [fotos, fotoHoje, movimentos, classes, periodo, hoje]);
+  const exibida = tipo === "barra" ? agrupar(serie) : serie;
+  const { rentabilidade, piorQueda } = resumoSerie(serie);
+  const atual = serie.at(-1);
+  const todas = classes.length === CLASSES_IDS.length;
+  const nomeSelecao = todas ? "carteira toda" : classes.map((c) => CLASSES.find((x) => x.id === c)!.titulo).join(" + ");
+  const primeiraData = fotos.length ? [...fotos].sort((a, b) => a.data.localeCompare(b.data))[0].data : hoje;
+
+  const alternarClasse = (c: Classe) =>
+    setClasses((cs) => {
+      if (cs.includes(c)) return cs.length > 1 ? cs.filter((x) => x !== c) : cs;
+      return CLASSES_IDS.filter((x) => x === c || cs.includes(x));
+    });
+
+  const datas = exibida.map((p) => p.data);
+  return (
+    <div className="db">
+      <div className="db-filtros" role="group" aria-label="Filtros do Dashboard">
+        <div className="db-periodos" role="radiogroup" aria-label="Período">
+          {PERIODOS.map((p) => (
+            <button key={p.id} type="button" role="radio" aria-checked={periodo === p.id} className={periodo === p.id ? "ativo" : undefined} onClick={() => setPeriodo(p.id)}>
+              {p.rotulo}
+            </button>
+          ))}
+        </div>
+        {rentabilidade !== null && (
+          <span className="db-rent" title="Rentabilidade no período, descontando aportes e retiradas">
+            <span className={`chg ${rentabilidade >= 0 ? "up" : "down"}`}>{rentabilidade >= 0 ? "▲" : "▼"} {porcentagem(Math.abs(rentabilidade), false)}</span>
+            <small>no período</small>
+          </span>
+        )}
+        <div className="db-direita">
+          <Suspenso rotulo={todas ? "Ativos: todos" : `Ativos: ${classes.length}`} largura={230}>
+            <fieldset className="db-opcoes">
+              <legend>Classes no gráfico</legend>
+              {CLASSES.map((c) => (
+                <label key={c.id}>
+                  <input type="checkbox" checked={classes.includes(c.id)} onChange={() => alternarClasse(c.id)} disabled={classes.length === 1 && classes.includes(c.id)} />
+                  {c.titulo}
+                </label>
+              ))}
+              <button type="button" className="db-todos" onClick={() => setClasses(CLASSES_IDS)} disabled={todas}>Marcar todas</button>
+            </fieldset>
+          </Suspenso>
+          <Suspenso
+            rotulo={TIPOS.find((t) => t.id === tipo)!.rotulo}
+            icone={<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>}
+            largura={190}
+          >
+            <fieldset className="db-opcoes">
+              <legend>Tipo de gráfico</legend>
+              {TIPOS.map((t) => (
+                <label key={t.id}>
+                  <input type="radio" name="tipo-grafico" checked={tipo === t.id} onChange={() => setTipo(t.id)} />
+                  {t.rotulo}
+                </label>
+              ))}
+            </fieldset>
+          </Suspenso>
+        </div>
+      </div>
+
+      {aviso && <p className="note" role="status">{aviso}</p>}
+
+      <div className="db-bloco">
+        <div className="db-cab">
+          <div>
+            <h3>Evolução patrimonial{exemplo && <span className="gr-exemplo">Dados de exemplo</span>}</h3>
+            <p>{todas ? "Carteira toda" : nomeSelecao} · valor atual {atual ? reais(atual.saldo) : "—"} · investido {atual ? reais(atual.investido) : "—"}</p>
+          </div>
+          {tipo !== "barra" && (
+            <ul className="db-legenda" aria-label="Legenda">
+              <li><svg width="18" height="4" aria-hidden="true"><line x1="0" x2="18" y1="2" y2="2" stroke={COR_PATRIMONIO} strokeWidth="2" /></svg>Patrimônio</li>
+              <li><svg width="18" height="4" aria-hidden="true"><line x1="0" x2="18" y1="2" y2="2" stroke={COR_INVESTIDO} strokeWidth="2" strokeDasharray="5 4" /></svg>Total investido</li>
+            </ul>
+          )}
+        </div>
+        <Grafico
+          datas={datas}
+          tipo={tipo}
+          altura={300}
+          exemplo={exemplo}
+          rotulo={`Evolução patrimonial da ${nomeSelecao}, ${PERIODOS.find((p) => p.id === periodo)!.rotulo.toLowerCase()}. Valor atual ${atual ? reais(atual.saldo) : "sem dados"}. Use as setas para percorrer os dias.`}
+          formatoEixo={reaisCurto}
+          formatoValor={reais}
+          series={[
+            { id: "saldo", nome: "Patrimônio", cor: COR_PATRIMONIO, valores: exibida.map((p) => p.saldo), principal: true },
+            { id: "investido", nome: "Total investido", cor: COR_INVESTIDO, valores: exibida.map((p) => p.investido), tracejado: true },
+          ]}
+        />
+      </div>
+
+      <div className="db-bloco">
+        <div className="db-cab">
+          <div>
+            <h3>Drawdown{exemplo && <span className="gr-exemplo">Dados de exemplo</span>}</h3>
+            <p>Queda em relação ao pico anterior, descontando aportes e retiradas · pior queda no período: {porcentagem(piorQueda, false)}</p>
+          </div>
+        </div>
+        <Grafico
+          datas={datas}
+          tipo={tipo}
+          altura={180}
+          topo={0}
+          exemplo={exemplo}
+          rotulo={`Drawdown da ${nomeSelecao} no período. Pior queda ${porcentagem(piorQueda, false)}.`}
+          formatoEixo={(v) => `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
+          formatoValor={(v) => porcentagem(v, false)}
+          rotuloMinimo={(v) => `Pior: ${porcentagem(v, false)}`}
+          series={[{ id: "queda", nome: "Drawdown", cor: COR_QUEDA, valores: exibida.map((p) => p.drawdown), principal: true }]}
+        />
+      </div>
+
+      {serie.length < 2 && (
+        <p className="note">
+          O histórico começa em {dataBR(primeiraData)}. O portal grava o valor da sua carteira todos os dias às 19h, e o gráfico ganha um ponto por dia. Os períodos de 5 e 10 anos se completam com o tempo.
+        </p>
+      )}
+
+      <button type="button" className="db-link" aria-expanded={tabela} onClick={() => setTabela((t) => !t)}>
+        {tabela ? "Esconder tabela" : "Ver em tabela"}
+      </button>
+      {tabela && (
+        <div className="pf-tabela db-tabela">
+          <table>
+            <thead>
+              <tr><th><span className="db-th">Data</span></th><th className="num"><span className="db-th">Patrimônio</span></th><th className="num"><span className="db-th">Total investido</span></th><th className="num"><span className="db-th">Rentabilidade acumulada</span></th><th className="num"><span className="db-th">Drawdown</span></th></tr>
+            </thead>
+            <tbody>
+              {[...serie].reverse().slice(0, 60).map((p) => (
+                <tr key={p.data}>
+                  <td>{dataBR(p.data)}</td>
+                  <td className="num">{reais(p.saldo)}</td>
+                  <td className="num">{reais(p.investido)}</td>
+                  <td className="num">{porcentagem(p.indice - 1)}</td>
+                  <td className="num">{porcentagem(p.drawdown, false)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {serie.length > 60 && <p className="note" style={{ padding: "8px 12px", margin: 0 }}>Mostrando os 60 dias mais recentes do período.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
