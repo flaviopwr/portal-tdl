@@ -561,3 +561,13 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 .emb-passo .botoes .pill{letter-spacing:1px}
 @media(max-width:600px){.aviso-caixa:has(.emb){padding:22px 18px 18px}.emb p{font-size:15px;margin-bottom:12px}.emb-op{padding:7px 12px;font-size:13.5px}.emb-pergunta{margin-bottom:12px}}
 .comece-acoes .ghostbtn{text-decoration:none}
+
+/* Balão de privacidade do Portfolio */
+.priv-linha{display:flex;justify-content:center;margin:-6px 0 14px}
+.priv-balao{display:flex;align-items:center;gap:10px;max-width:100%;background:#fff;border:1px solid #DDD6C4;border-radius:8px;padding:7px 6px 7px 14px;box-shadow:0 1px 3px rgba(11,31,58,.06)}
+.priv-balao p{margin:0;font-size:13px;line-height:1.4;color:var(--navy)}
+.priv-x{flex:none;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
+.priv-x:hover{background:#EFEADD;color:var(--navy)}
+.priv-x:focus{outline:none}
+.priv-x:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+@media(max-width:600px){.priv-linha{margin-top:-8px}.priv-balao{width:100%;align-items:flex-start}.priv-balao p{font-size:12.5px;padding-top:4px}}

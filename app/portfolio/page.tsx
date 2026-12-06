@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AbasPortfolio } from "@/components/AbasPortfolio";
+import { AvisoPrivacidade } from "@/components/AvisoPrivacidade";
 import { Portfolio, PortfolioEntrar, type Precos } from "@/components/Portfolio";
 import { obterAtivosB3, obterCatalogoTesouro, obterCriptos } from "@/lib/dados";
 import { donoDe, faltaConfigurar, migrarSeNecessario, rpc } from "@/lib/carteira-servidor";
@@ -18,7 +19,6 @@ function Cabeca() {
     <section className="page-head"><div className="wrap">
       <div className="eyebrow">Área do membro</div>
       <h1 className="display">Portfolio</h1>
-      <p>Só você vê os seus dados, e no banco de dados a carteira fica guardada sem o seu nome nem o seu e-mail.</p>
     </div></section>
   );
 }
@@ -93,6 +93,8 @@ export default async function Pagina() {
       <Cabeca />
       <section className="band" style={{ paddingTop: 8 }}><div className="wrap">
         <AbasPortfolio>
+        {/* Balão de privacidade: volta a cada entrada na página (só na área de quem está logado) */}
+        <AvisoPrivacidade />
         {falta.length ? (
           <p className="err" role="alert">
             O Portfolio ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0005_carteira_anonima.sql</code> no Supabase e confira na Vercel as variáveis {falta.filter((f) => f !== "SQL 0005" && f !== "Supabase").join(" e ") || "FOTOS_CHAVE e CARTEIRA_PSEUDONIMO"}.)

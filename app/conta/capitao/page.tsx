@@ -82,7 +82,7 @@ function Painel({ c, exemplo }: { c: Contagens; exemplo: boolean }) {
           <div className="eyebrow">Carteiras</div>
           <strong className="painel-num">{n(c.carteiras_ativas_30d)}</strong>
           <p className="painel-sub">abertas nos últimos 30 dias</p>
-          <p className="note">{n(c.carteiras)} carteiras com pelo menos uma operação. A contagem de acessos começou com o SQL 0006.</p>
+          <p className="note">{n(c.carteiras)} {c.carteiras === 1 ? "carteira" : "carteiras"} com pelo menos uma operação. A contagem de acessos começou com o SQL 0006.</p>
         </article>
         <article className="card painel-card">
           <div className="eyebrow">Embarque</div>
