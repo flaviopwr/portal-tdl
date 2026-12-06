@@ -59,7 +59,11 @@ export default async function Pagina() {
     if (!falta.length) {
       await migrarSeNecessario();
       const desde = `${Number(hojeSP().slice(0, 4)) - 10}-01-01`;
-      const { data: lido, erro } = await rpc<Lido>("carteira_ler", { p_dono: donoDe(id), p_desde: desde });
+      const [{ data: lido, erro }] = await Promise.all([
+        rpc<Lido>("carteira_ler", { p_dono: donoDe(id), p_desde: desde }),
+        // Só a data do último acesso, pelo código anônimo: conta as carteiras ativas no painel (falha em silêncio antes do SQL 0006)
+        rpc("carteira_registrar_acesso", { p_dono: donoDe(id) }),
+      ]);
       if (erro || !lido) {
         console.error(`[portfolio] ler carteira: ${erro}`);
         falta = ["SQL 0005"];

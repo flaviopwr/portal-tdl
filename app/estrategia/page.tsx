@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { ConteudoMembros } from "@/components/Membros";
+import { AbrirLoginAuto } from "@/components/Sessao";
+import { obterMembro } from "@/lib/auth";
 import { destaquesSemana, relatorios } from "@/lib/conteudo";
 import { dataBR, pct, seta } from "@/lib/formatos";
-import { listarRelatorios, type Relatorio } from "@/lib/relatorios";
+import { ID_RELATORIO, listarRelatorios, type Relatorio } from "@/lib/relatorios";
 
 export const metadata: Metadata = { title: "Estratégia" };
 
@@ -67,7 +70,14 @@ function CartaoRelatorio({ lista, configurado, erro }: { lista: Relatorio[]; con
   );
 }
 
-export default async function Estrategia() {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function Estrategia({ searchParams }: Props) {
+  // Link do relatório aberto sem login (ex.: mensagem do WhatsApp): depois de entrar, segue direto para o PDF.
+  const abrir = (await searchParams).abrir;
+  const alvo = typeof abrir === "string" && ID_RELATORIO.test(abrir) ? abrir : null;
+  if (alvo && (await obterMembro())) redirect(`/relatorios/${alvo}`);
+
   const r = relatorios[0];
   const rel = await listarRelatorios();
   return (
@@ -77,6 +87,7 @@ export default async function Estrategia() {
         <h1 className="display">Relatórios e análises do grupo</h1>
       </div></section>
       <section className="band" style={{ paddingTop: 28 }}><div className="wrap">
+        {alvo && <AbrirLoginAuto />}
         <ConteudoMembros
           previa={
             <div className="list" style={{ marginTop: 18 }}>

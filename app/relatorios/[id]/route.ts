@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { obterMembro } from "@/lib/auth";
-import { baixarRelatorio } from "@/lib/relatorios";
+import { baixarRelatorio, ID_RELATORIO } from "@/lib/relatorios";
 import { authConfigurada } from "@/lib/supabase/config";
 
 /**
@@ -14,7 +14,9 @@ export const maxDuration = 30;
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!authConfigurada || !(await obterMembro())) {
-    return NextResponse.redirect(new URL("/estrategia", request.url), 303);
+    // Sem login: vai para a Estratégia, que abre o login e, depois de entrar, traz a pessoa de volta a este relatório.
+    const volta = ID_RELATORIO.test(id) ? `/estrategia?abrir=${encodeURIComponent(id)}` : "/estrategia";
+    return NextResponse.redirect(new URL(volta, request.url), 303);
   }
   const arquivo = await baixarRelatorio(id);
   if (!arquivo) return new NextResponse("Relatório não encontrado.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });

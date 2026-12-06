@@ -34,7 +34,7 @@ function paraForm(p: PerfilBanco): PerfilForm {
   };
 }
 
-export function Configuracoes({ dados }: { dados: DadosIniciais }) {
+export function Configuracoes({ dados, children }: { dados: DadosIniciais; children?: React.ReactNode }) {
   const { membro, usuario, sair, mostrarAviso } = useSessao();
   const router = useRouter();
   const real = dados.modo === "real";
@@ -202,6 +202,8 @@ export function Configuracoes({ dados }: { dados: DadosIniciais }) {
         </div>
       </form>
 
+      {children}
+
       <section className="perigo" aria-labelledby="t-excluir">
         <h2 id="t-excluir">Excluir conta</h2>
         <p>Apaga sua conta e todos os seus dados do portal (nome, e-mail, foto, dados do perfil, carteira do Portfolio e registros de login). Não dá para desfazer.</p>
@@ -214,7 +216,7 @@ export function Configuracoes({ dados }: { dados: DadosIniciais }) {
           <ul>
             <li>sua conta e o acesso à área de membros;</li>
             <li>nome, e-mail e foto;</li>
-            <li>telefone, ano de nascimento, corretora, faixa de valor, estado e cidade;</li>
+            <li>telefone, ano de nascimento, corretora, faixa de valor, estado, cidade e as respostas do Embarque;</li>
             <li>sua carteira no Portfolio e o histórico dela;</li>
             <li>os registros dos seus logins.</li>
           </ul>

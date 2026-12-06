@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Configuracoes, type DadosIniciais } from "@/components/Configuracoes";
+import { EmbarqueConfig } from "@/components/Embarque";
+import { ehCapitao } from "@/lib/admin";
+import { limparRespostas, type Respostas } from "@/lib/embarque";
 import { Bloqueio } from "@/components/Sessao";
 import { fotoDoProvedor, nomeCompleto } from "@/lib/auth-util";
 import { authConfigurada } from "@/lib/supabase/config";
@@ -24,10 +28,15 @@ function Cabeca() {
 export default async function Pagina() {
   let dados: DadosIniciais | null = null;
   let semBanco = false;
+  // Respostas do Embarque; nulo enquanto o banco não tiver as colunas (SQL 0006)
+  let embarque: Respostas | null = null;
+  let capitao = false;
 
   if (!authConfigurada) {
     // Login simulado (sem Supabase): o formulário funciona, mas não grava nada.
     dados = { modo: "simulado", id: "", email: "membro@exemplo.com", fotoGoogle: null, perfil: { nome: "Membro do grupo", ...VAZIO } };
+    embarque = limparRespostas({});
+    capitao = true;
   } else {
     const supabase = await criarClienteServidor();
     const { data } = await supabase.auth.getClaims();
@@ -39,6 +48,13 @@ export default async function Pagina() {
         .eq("id", c.sub)
         .maybeSingle();
       if (error) semBanco = true;
+      const { data: e, error: erroEmb } = await supabase
+        .from("perfis")
+        .select("embarque_objetivo, embarque_horizonte, embarque_experiencia")
+        .eq("id", c.sub)
+        .maybeSingle();
+      if (!erroEmb) embarque = limparRespostas({ objetivo: e?.embarque_objetivo, horizonte: e?.embarque_horizonte, experiencia: e?.embarque_experiencia });
+      capitao = ehCapitao(c.email);
       dados = {
         modo: "real",
         id: c.sub,
@@ -59,7 +75,16 @@ export default async function Pagina() {
             As configurações ainda não estão disponíveis. (Administrador: rode o SQL <code>supabase/migracoes/0002_perfil_configuracoes.sql</code> no Supabase.)
           </p>
         )}
-        {dados && !semBanco && <Configuracoes dados={dados} />}
+        {dados && !semBanco && (
+          <Configuracoes dados={dados}>
+            {embarque && <EmbarqueConfig modo={dados.modo} id={dados.id} inicial={embarque} />}
+            {capitao && (
+              <p className="note" style={{ marginTop: 28 }}>
+                Administração: <Link href="/conta/capitao">abrir o painel do capitão</Link>.
+              </p>
+            )}
+          </Configuracoes>
+        )}
       </div></section>
     </>
   );

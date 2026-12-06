@@ -18,7 +18,7 @@ export function Rodape() {
         <nav aria-label="Mapa do portal">
           <div><span className="h">Notícias</span><Link href="/noticias">Brasil</Link><Link href="/noticias">Renda fixa</Link><Link href="/noticias">Câmbio</Link></div>
           <div><span className="h">Mercado</span><Link href="/mercado">Cotações</Link><Link href="/mercado">Tesouro Direto</Link><Link href="/mercado">Altas e baixas</Link></div>
-          <div><span className="h">Estratégia</span><Link href="/estrategia">Relatório semanal</Link><Link href="/busca">Buscar no acervo</Link><Link href="/portfolio">Portfolio</Link></div>
+          <div><span className="h">Estratégia</span><Link href="/estrategia">Relatório semanal</Link><Link href="/busca">Buscar no acervo</Link><Link href="/calculadoras">Calculadoras</Link><Link href="/portfolio">Portfolio</Link></div>
           <div><span className="h">Conta</span><BotaoLogin aba="entrar">Entrar</BotaoLogin><BotaoLogin aba="criar">Criar conta grátis</BotaoLogin></div>
         </nav>
       </div>

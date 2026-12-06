@@ -10,6 +10,13 @@ const ABAS = [
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
+const CALCULADORAS = [
+  { href: "/calculadoras#juros", titulo: "Juros compostos", texto: "Quanto o dinheiro vira com aportes e tempo" },
+  { href: "/calculadoras#reserva", titulo: "Reserva de emergência", texto: "Quanto guardar para os imprevistos" },
+  { href: "/calculadoras#aporte", titulo: "Aporte para uma meta", texto: "Quanto investir por mês para chegar lá" },
+  { href: "/calculadoras#tempo", titulo: "Tempo até a meta", texto: "Em quanto tempo o barco chega ao porto" },
+];
+
 export function AbasPortfolio({ children }: { children: ReactNode }) {
   const [aba, setAba] = useState<Aba>("portfolio");
   const botoes = useRef<(HTMLButtonElement | null)[]>([]);
@@ -59,9 +66,21 @@ export function AbasPortfolio({ children }: { children: ReactNode }) {
       </div>
       {ABAS.slice(1).map((a) => (
         <div key={a.id} role="tabpanel" id={`painel-${a.id}`} aria-labelledby={`aba-${a.id}`} hidden={aba !== a.id} tabIndex={0}>
-          <div className="em-breve">
-            <span className="display">Em breve</span>
-          </div>
+          {a.id === "calculadoras" ? (
+            // As calculadoras ficam numa página aberta (aparece no Google); aqui, atalhos para elas.
+            <div className="calc-links">
+              {CALCULADORAS.map((c) => (
+                <a key={c.href} href={c.href} className="calc-link">
+                  <strong>{c.titulo}</strong>
+                  <span>{c.texto}</span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <div className="em-breve">
+              <span className="display">Em breve</span>
+            </div>
+          )}
         </div>
       ))}
     </>

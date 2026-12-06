@@ -144,9 +144,12 @@ export async function listarRelatorios(): Promise<{ itens: Relatorio[]; configur
   }
 }
 
+/** Formato de um id de arquivo do Google Drive. */
+export const ID_RELATORIO = /^[\w-]{10,100}$/;
+
 /** Baixa o PDF do Drive (só ids que estão na lista da pasta). */
 export async function baixarRelatorio(id: string): Promise<{ relatorio: Relatorio; corpo: ReadableStream<Uint8Array> } | null> {
-  if (!/^[\w-]{10,100}$/.test(id) || !relatoriosConfigurados() || modo === "fixtures") return null;
+  if (!ID_RELATORIO.test(id) || !relatoriosConfigurados() || modo === "fixtures") return null;
   const { itens } = await listarRelatorios();
   const relatorio = itens.find((r) => r.id === id);
   if (!relatorio) return null;

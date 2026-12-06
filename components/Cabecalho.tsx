@@ -10,6 +10,7 @@ const MENU = [
   { href: "/noticias", rotulo: "Notícias" },
   { href: "/mercado", rotulo: "Mercado" },
   { href: "/estrategia", rotulo: "Estratégia" },
+  { href: "/calculadoras", rotulo: "Calculadoras" },
   { href: "/portfolio", rotulo: "Portfolio" },
 ];
 

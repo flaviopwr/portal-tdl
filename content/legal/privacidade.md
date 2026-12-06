@@ -1,4 +1,4 @@
-*Última atualização: 04/12/2026*
+*Última atualização: 06/12/2026*
 
 Esta Política explica quais dados pessoais o portal Tio da Lancha (tiodalanchaclub.com.br) trata, para quê, com quem compartilha e quais são os seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
 
@@ -13,6 +13,7 @@ Esta Política vale para todo o portal tiodalanchaclub.com.br. Ela não vale par
 **Se você só visita o portal (sem login)**
 
 - Não pedimos nenhum dado e não usamos cookies de publicidade ou de análise de audiência.
+- Nas **Calculadoras**, os valores que você digita são calculados no seu próprio navegador e não são enviados ao portal nem guardados.
 - Como em qualquer site, nossa empresa de hospedagem registra dados técnicos de cada acesso (endereço IP, navegador, página visitada, data e hora) para funcionamento e segurança.
 
 **Se você cria uma conta**
@@ -27,8 +28,10 @@ Esta Política vale para todo o portal tiodalanchaclub.com.br. Ela não vale par
 | Senha (só no cadastro por e-mail) | Guardada pelo nosso fornecedor de login em formato criptografado (hash); nós nunca temos acesso a ela |
 | Datas de criação da conta e do último acesso, endereço IP e navegador usados no login | Registrados pelo nosso fornecedor de login, para segurança |
 | **Opcionais:** telefone, ano de nascimento, principal corretora, faixa de valor investido, estado e cidade | Informados por você na página Configurações, só se quiser |
+| **Opcionais, Embarque:** seu objetivo agora, o prazo desse objetivo e a sua experiência com investimentos, e a data em que a janela do Embarque foi respondida ou dispensada | Respondidos por você na janela de boas-vindas ou em Configurações, só se quiser |
 | **Carteira do Portfolio:** as operações que você registrar (ativo, compra ou venda, data, quantidade, preço, taxas e, em cripto, o valor em dólar e a cotação usada) | Informados por você na página Portfolio, só se quiser usar |
 | **Histórico da carteira:** valor investido e valor atual de cada classe (ações, cripto, Tesouro, ETFs) a cada dia, e os aportes e retiradas de quando você registra ou apaga uma operação | Calculado pelo portal a partir da sua carteira, todo dia às 19h e quando você abre o Portfolio |
+| **Data do último acesso à carteira** (só o dia, sem horário) | Registrada quando você abre o Portfolio |
 
 Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do valor investido guardamos só a **faixa** que você escolher (por exemplo, "de R$ 50 mil a R$ 200 mil"), nunca o valor exato. Os campos opcionais podem ser apagados a qualquer momento em Configurações.
 
@@ -44,10 +47,12 @@ Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do val
 | Guardar a sua carteira e calcular saldos e variações com os preços do dia, para mostrar só a você na página Portfolio | Execução do contrato (art. 7º, V): é o serviço que você escolhe usar |
 | Guardar o histórico diário da carteira para mostrar a você os gráficos de evolução patrimonial e de drawdown | Execução do contrato (art. 7º, V) |
 | Guardar os dados opcionais do perfil, falar com você pelo telefone sobre a sua conta (se você informar) e conhecer, de forma agregada, o perfil dos membros para planejar os conteúdos do portal | Consentimento (art. 7º, I): você escolhe preencher e pode apagar quando quiser |
+| Guardar as respostas do Embarque para sugerir por onde começar e, somadas às de todos, planejar os conteúdos do portal | Consentimento (art. 7º, I): as respostas são opcionais e você pode mudar ou apagar em Configurações |
+| Contar, de forma agregada, quantas contas existem, quantas carteiras foram abertas nos últimos 30 dias e quantas pessoas responderam o Embarque, para acompanhar o uso do portal | Legítimo interesse (art. 7º, IX): são só totais, sem nomes e sem o conteúdo de nenhuma carteira |
 
-Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. A sua carteira do Portfolio é visível só para você: não a usamos para recomendar ativos, não a compartilhamos e não a usamos em estatísticas.
+Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. A sua carteira do Portfolio é visível só para você: não a usamos para recomendar ativos, não a compartilhamos e não usamos o conteúdo dela (ativos, quantidades, valores) em estatísticas. Para acompanhar o uso do portal, contamos apenas quantas carteiras existem e quantas foram abertas nos últimos 30 dias.
 
-**Carteira pseudonimizada:** no banco de dados, a carteira e o histórico não levam o seu nome, o seu e-mail nem o identificador da sua conta. Eles ficam ligados a um código calculado pelo servidor do portal com uma chave secreta guardada fora do banco (pseudonimização, art. 13, § 4º, da LGPD). Quem tiver acesso ao banco vê carteiras, mas não consegue saber de quem é cada uma; só o servidor do portal refaz essa ligação, na hora em que você, logado, abre a sua carteira ou pede a exclusão da conta. Os dados continuam sendo seus dados pessoais e você mantém todos os direitos do item 8. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
+**Carteira pseudonimizada:** no banco de dados, a carteira e o histórico não levam o seu nome, o seu e-mail nem o identificador da sua conta. O mesmo vale para a data do último acesso à carteira. Eles ficam ligados a um código calculado pelo servidor do portal com uma chave secreta guardada fora do banco (pseudonimização, art. 13, § 4º, da LGPD). Quem tiver acesso ao banco vê carteiras, mas não consegue saber de quem é cada uma; só o servidor do portal refaz essa ligação, na hora em que você, logado, abre a sua carteira ou pede a exclusão da conta. Os dados continuam sendo seus dados pessoais e você mantém todos os direitos do item 8. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
 
 ## 4. Dados da sua conta Google
 
@@ -87,9 +92,10 @@ Também podemos compartilhar dados quando a lei exigir ou por ordem de autoridad
 ## 7. Por quanto tempo guardamos
 
 - **Dados da conta e do perfil:** enquanto a conta existir. Em **Configurações › Excluir conta**, a conta, o perfil (inclusive os dados opcionais e a data do aceite) e os registros de login ligados a ela são apagados na hora. Se preferir pedir por e-mail, apagamos em até 30 dias.
-- **Dados opcionais do perfil:** até você apagá-los em Configurações ou excluir a conta.
+- **Dados opcionais do perfil e respostas do Embarque:** até você apagá-los em Configurações ou excluir a conta.
 - **Carteira do Portfolio:** até você apagar a operação, remover o ativo ou excluir a conta (a exclusão da conta apaga a carteira inteira na hora).
 - **Histórico da carteira:** enquanto a conta existir, para os gráficos mostrarem até 10 anos; apagar uma operação ou remover um ativo não apaga os dias já registrados. A exclusão da conta apaga todo o histórico na hora.
+- **Data do último acesso à carteira:** é trocada a cada acesso e apagada na hora com a exclusão da conta.
 - **Registros técnicos de acesso da hospedagem:** pelo prazo definido pelo fornecedor, em geral poucos dias.
 - Cópias de segurança mantidas pelos fornecedores são apagadas nos ciclos normais deles.
 

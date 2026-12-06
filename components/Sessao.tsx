@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { fotoDoProvedor, nomeCompleto, primeiroNome, traduzirErro } from "@/lib/auth-util";
 import { authConfigurada } from "@/lib/supabase/config";
 import { criarClienteNavegador } from "@/lib/supabase/cliente";
@@ -110,7 +110,8 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   const entrarCom = useCallback(
     async (p: Provedor): Promise<Resultado> => {
       if (!supabase) return simular();
-      const volta = `${origem()}/auth/callback?next=${encodeURIComponent(window.location.pathname)}`;
+      // Volta para a mesma página, com o endereço completo (ex.: /estrategia?abrir=… leva ao relatório depois do login)
+      const volta = `${origem()}/auth/callback?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
       const { error } = await supabase.auth.signInWithOAuth({ provider: p, options: { redirectTo: volta } });
       return error ? { erro: traduzirErro(error.message) } : {};
     },
@@ -169,6 +170,19 @@ export function BotaoLogin({ aba = "entrar", className, children }: { aba?: Aba;
       {children}
     </button>
   );
+}
+
+/** Abre o login sozinho uma vez, ao carregar a página (ex.: link do relatório aberto sem login). */
+export function AbrirLoginAuto() {
+  const { membro, abrirLogin } = useSessao();
+  const abriu = useRef(false);
+  useEffect(() => {
+    if (!membro && !abriu.current) {
+      abriu.current = true;
+      abrirLogin("entrar");
+    }
+  }, [membro, abrirLogin]);
+  return null;
 }
 
 export function Bloqueio() {

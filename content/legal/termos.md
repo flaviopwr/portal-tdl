@@ -1,4 +1,4 @@
-*Última atualização: 04/12/2026*
+*Última atualização: 06/12/2026*
 
 ## 1. Quem somos
 
@@ -8,7 +8,7 @@ Estes Termos valem para todo o portal: as áreas abertas a qualquer visitante e 
 
 ## 2. O que o portal oferece
 
-- **Aberto a todos:** página inicial e página Mercado, com cotações, Tesouro Direto e as maiores altas e baixas do Ibovespa.
+- **Aberto a todos:** página inicial; página Mercado, com cotações, Tesouro Direto e as maiores altas e baixas do Ibovespa; e página Calculadoras (juros compostos, reserva de emergência, aporte para uma meta e tempo até a meta).
 - **Só para membros (com login):** notícias selecionadas, relatórios, análises, a página Estratégia e o Portfolio, onde você acompanha a sua própria carteira.
 
 A inscrição é gratuita, e você pode usar sua conta em quantos dispositivos quiser (computador, celular, tablet). Podemos incluir, mudar ou retirar seções e funções a qualquer momento.
@@ -28,7 +28,9 @@ A inscrição é gratuita, e você pode usar sua conta em quantos dispositivos q
 
 ## 4. Conteúdo educacional, não é recomendação de investimento
 
-Todo o conteúdo do portal (cotações, relatórios, análises, estratégias e notícias) tem finalidade **educacional e informativa**. Ele **não é recomendação de compra ou venda** de qualquer ativo, não é oferta de valores mobiliários e não considera a sua situação financeira, seus objetivos ou o seu perfil de investidor.
+Todo o conteúdo do portal (cotações, relatórios, análises, estratégias, notícias, calculadoras e as sugestões de primeiro passo do Embarque) tem finalidade **educacional e informativa**. Ele **não é recomendação de compra ou venda** de qualquer ativo, não é oferta de valores mobiliários e não considera a sua situação financeira, seus objetivos ou o seu perfil de investidor.
+
+As calculadoras são simulações feitas com os números e a rentabilidade que você informa, sem impostos, taxas nem inflação: o resultado não é promessa de rentabilidade. As sugestões do Embarque apontam ferramentas do próprio portal, nunca ativos ou produtos financeiros.
 
 Relatórios, análises e estratégias publicados no portal expressam a opinião de quem os escreveu na data da publicação e podem ficar desatualizados. Decisões de investimento são de sua exclusiva responsabilidade. Investimentos têm riscos, inclusive de perda do capital, e rentabilidade passada não garante rentabilidade futura. Se precisar de orientação personalizada, procure um profissional habilitado.
 
@@ -41,7 +43,7 @@ Relatórios, análises e estratégias publicados no portal expressam a opinião 
 
 ## 6. O que não é permitido
 
-- Baixar em massa, copiar, revender ou redistribuir o conteúdo exclusivo para membros (relatórios, análises e estratégias) sem autorização, inclusive em grupos de mensagens ou redes sociais.
+- Baixar em massa, copiar, revender ou redistribuir o conteúdo exclusivo para membros (relatórios, análises e estratégias) sem autorização, inclusive em grupos de mensagens ou redes sociais. Os links do portal e as imagens de divulgação que nós mesmos publicamos (como o resumo semanal do relatório) podem ser compartilhados à vontade; o relatório completo continua exclusivo para quem tem conta.
 - Coletar dados do portal de forma automatizada (robôs, raspagem) ou sobrecarregar o site.
 - Tentar acessar áreas, contas ou dados de outras pessoas, ou contornar as proteções do portal.
 - Usar o portal para atividades ilegais ou para enganar outras pessoas.
