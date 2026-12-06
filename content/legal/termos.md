@@ -30,7 +30,7 @@ A inscrição é gratuita, e você pode usar sua conta em quantos dispositivos q
 
 Todo o conteúdo do portal (cotações, relatórios, análises, estratégias, notícias, calculadoras e as sugestões de primeiro passo do Embarque) tem finalidade **educacional e informativa**. Ele **não é recomendação de compra ou venda** de qualquer ativo, não é oferta de valores mobiliários e não considera a sua situação financeira, seus objetivos ou o seu perfil de investidor.
 
-As calculadoras são simulações feitas com os números e a rentabilidade que você informa, sem impostos, taxas nem inflação: o resultado não é promessa de rentabilidade. As sugestões do Embarque apontam ferramentas do próprio portal, nunca ativos ou produtos financeiros.
+As calculadoras são simulações feitas com os números, a rentabilidade e a inflação que você informa, sem impostos nem taxas, e supõem que esses valores fiquem iguais durante todo o período: o resultado não é promessa de rentabilidade. As sugestões do Embarque apontam ferramentas do próprio portal, nunca ativos ou produtos financeiros.
 
 Relatórios, análises e estratégias publicados no portal expressam a opinião de quem os escreveu na data da publicação e podem ficar desatualizados. Decisões de investimento são de sua exclusiva responsabilidade. Investimentos têm riscos, inclusive de perda do capital, e rentabilidade passada não garante rentabilidade futura. Se precisar de orientação personalizada, procure um profissional habilitado.
 
