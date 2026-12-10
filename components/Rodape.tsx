@@ -14,7 +14,7 @@ export function Rodape() {
               <svg width="70" height="45" aria-hidden="true"><use href="#flag" /></svg>
               <span className="word">Tio da Lancha</span>
             </div>
-            <p>Relatórios, cotações e estratégia para os membros do grupo. Navegando pelos mercados, semana a semana.</p>
+            <p>Educação financeira, relatórios, cotações e estratégia para os membros do grupo.</p>
           </div>
         </div>
         <nav aria-label="Mapa do portal">
