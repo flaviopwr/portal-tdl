@@ -30,6 +30,15 @@ export function donoDe(usuarioId: string, chave = pseudonimo()): string {
   return createHmac("sha256", chave).update(usuarioId).digest("hex");
 }
 
+/**
+ * Código anônimo do Diário de bordo: outro código, com a mesma chave, para que receitas e despesas
+ * não possam ser ligadas à carteira do Portfolio nem pelo código.
+ */
+export function donoDiarioDe(usuarioId: string, chave = pseudonimo()): string {
+  if (chave.length < 32) throw new Error("CARTEIRA_PSEUDONIMO não configurada");
+  return createHmac("sha256", chave).update(`diario|${usuarioId}`).digest("hex");
+}
+
 let cliente: SupabaseClient | null = null;
 /** Cliente sem sessão (não leva o token do membro). */
 export function bancoAnonimo(): SupabaseClient {

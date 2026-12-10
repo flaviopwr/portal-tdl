@@ -100,7 +100,7 @@ const TIPOS: { id: TipoGrafico; rotulo: string }[] = [
 ];
 
 /** Menu suspenso simples (fecha ao clicar fora ou com Esc). */
-function Suspenso({ rotulo, icone, children, largura = 220 }: { rotulo: ReactNode; icone?: ReactNode; children: ReactNode; largura?: number }) {
+export function Suspenso({ rotulo, icone, children, largura = 220 }: { rotulo: ReactNode; icone?: ReactNode; children: ReactNode; largura?: number }) {
   const [aberto, setAberto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

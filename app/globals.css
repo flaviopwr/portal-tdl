@@ -284,7 +284,7 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 .pf-add:hover{background:#13305A}
 .pf-fonte{margin:0;font-size:12px;color:var(--muted)}
 .pf-fonte a{color:var(--goldInk)}
-.pf-tabela{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.pf-tabela{position:relative;overflow-x:auto;border:1px solid var(--line);border-radius:12px}
 .pf-tabela table{min-width:860px;font-size:14px}
 .pf-tabela th{background:#F1EDE2;padding:0;text-align:left;font-weight:600;color:var(--muted);font-size:12px;letter-spacing:.4px;white-space:nowrap}
 .pf-tabela th.num{text-align:right}
@@ -631,3 +631,66 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 .obra strong{display:block;font-size:18px}
 .obra p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:620px}
 @media(max-width:600px){.obra{padding:22px 18px}.obra .pill{width:100%}}
+
+/* Diário de bordo */
+.dv-marca{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.dv-marca-titulo{width:12px;height:12px;margin-right:10px;vertical-align:4px}
+.dv-sub button{min-height:36px}
+.dv-mesnav{display:inline-flex;align-items:center;gap:6px}
+.dv-mesnav .db-botao{padding:0 10px}
+.dv-mesnav select.db-botao{padding:0 12px;appearance:auto}
+.dv-mesnav .db-botao:disabled{opacity:.4;cursor:not-allowed;border-color:#D9D1BD}
+.dv-painel-cats{max-height:min(62vh,480px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+.dv-atalhos{display:flex;flex-wrap:wrap;gap:4px 14px}
+.dv-atalhos .db-todos{margin-top:0}
+.dv-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.dv-kpi{border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px 16px}
+.dv-kpi small{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+.dv-kpi b{display:block;margin-top:6px;font-size:24px;line-height:1.15;color:var(--navy);font-variant-numeric:tabular-nums}
+.dv-kpi>span{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.db-legenda .dv-marca{margin-right:2px}
+.dv-dica .dv-marca{width:9px;height:9px}
+.dv-dica-saldo{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.dv-dica .gr-dica-linha b{margin-left:auto;padding-left:12px}
+.dv-cats-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dv-cats{list-style:none;margin:8px 0 12px;padding:0;display:flex;flex-direction:column;gap:11px}
+.dv-cats li{display:grid;grid-template-columns:1fr auto 46px;grid-template-areas:"nome valor pct" "barra barra barra";align-items:baseline;column-gap:10px;row-gap:5px;font-size:14px}
+.dv-cat-nome{grid-area:nome;color:var(--ink);min-width:0}
+.dv-trilho{grid-area:barra;height:8px;border-radius:4px;background:#F1EDE2;overflow:hidden}
+.dv-trilho i{display:block;height:100%;border-radius:4px}
+.dv-cats b{grid-area:valor;color:var(--navy);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.dv-cats small{grid-area:pct;color:var(--muted);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.dv-matriz{margin-bottom:6px}
+.dv-matriz table{min-width:0;font-size:13px}
+.dv-matriz td{padding:9px 12px}
+.dv-matriz tbody tr.dv-grupo td{background:#F7F3E9;font-weight:700;color:var(--navy);border-top:1px solid #D9D1BD}
+.dv-matriz tbody tr.dv-grupo td:first-child{background:#F7F3E9}
+.dv-matriz tbody tr.dv-cat-linha td:first-child{padding-left:30px;color:var(--ink)}
+.dv-matriz:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.dv-zero{color:#B8B09C}
+.dv-semana{color:var(--muted);font-size:12px;margin-left:4px}
+.dv-lista table{min-width:560px}
+.dv-lista tbody tr.dv-mes-linha td{background:#F7F3E9;font-weight:700;color:var(--navy);border-top:1px solid #D9D1BD;text-transform:none}
+.dv-lista tbody tr.dv-mes-linha td:first-child{background:#F7F3E9}
+.dv-lista tbody tr.dv-mes-linha small{font-weight:500;color:var(--muted)}
+.dv-lista tbody tr.dv-mes-linha:hover td{background:#F7F3E9}
+.dv-lista tfoot small{margin-left:4px}
+.dv-forma{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#EFEADD;color:var(--ink)}
+.dv-forma.dinheiro{background:#FBF3DC;color:var(--goldInk)}
+.dv-filtros-secao{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dv-filtros-secao label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.dv-filtros-secao select{height:40px;padding:0 10px;border:1px solid #D9D1BD;border-radius:10px;background:#fff;color:var(--navy);font:inherit;font-size:14px;font-weight:600;max-width:230px}
+.dv-filtros-secao select:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.dv-rotulo{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px}
+@media(max-width:760px){
+  .dv-kpis{grid-template-columns:1fr;gap:8px}
+  .dv-kpi{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding:12px 14px}
+  .dv-kpi b{margin-top:0;font-size:20px;margin-left:auto}
+  .dv-kpi>span{flex-basis:100%;margin-top:0}
+  .dv-cats-grid{grid-template-columns:1fr}
+  .dv-mesnav{width:100%}
+  .dv-mesnav select.db-botao{flex:1}
+  .dv-filtros-secao{width:100%}
+  .dv-filtros-secao label{flex:1 1 140px}
+  .dv-filtros-secao select{flex:1;max-width:none}
+}

@@ -1,4 +1,4 @@
-*Última atualização: 06/12/2026*
+*Última atualização: 10/12/2026*
 
 Esta Política explica quais dados pessoais o portal Tio da Lancha (tiodalanchaclub.com.br) trata, para quê, com quem compartilha e quais são os seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
 
@@ -32,6 +32,7 @@ Esta Política vale para todo o portal tiodalanchaclub.com.br. Ela não vale par
 | **Carteira do Portfolio:** as operações que você registrar (ativo, compra ou venda, data, quantidade, preço, taxas e, em cripto, o valor em dólar e a cotação usada) | Informados por você na página Portfolio, só se quiser usar |
 | **Histórico da carteira:** valor investido e valor atual de cada classe (ações, cripto, Tesouro, ETFs) a cada dia, e os aportes e retiradas de quando você registra ou apaga uma operação | Calculado pelo portal a partir da sua carteira, todo dia às 19h e quando você abre o Portfolio |
 | **Data do último acesso à carteira** (só o dia, sem horário) | Registrada quando você abre o Portfolio |
+| **Diário de bordo:** as receitas e despesas que você registrar (se é receita ou despesa, a categoria, se foi em dinheiro ou pelo banco, a data e o valor) | Informados por você na página Diário de bordo, só se quiser usar |
 
 Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do valor investido guardamos só a **faixa** que você escolher (por exemplo, "de R$ 50 mil a R$ 200 mil"), nunca o valor exato. Os campos opcionais podem ser apagados a qualquer momento em Configurações.
 
@@ -46,13 +47,14 @@ Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do val
 | Enviar e-mails sobre a sua conta (confirmação de cadastro e troca de senha), quando o cadastro por e-mail estiver disponível | Execução do contrato (art. 7º, V) |
 | Guardar a sua carteira e calcular saldos e variações com os preços do dia, para mostrar só a você na página Portfolio | Execução do contrato (art. 7º, V): é o serviço que você escolhe usar |
 | Guardar o histórico diário da carteira para mostrar a você os gráficos de evolução patrimonial e de drawdown | Execução do contrato (art. 7º, V) |
+| Guardar as suas receitas e despesas e somá-las por mês, por dia e por categoria, para mostrar só a você na página Diário de bordo | Execução do contrato (art. 7º, V): é o serviço que você escolhe usar |
 | Guardar os dados opcionais do perfil, falar com você pelo telefone sobre a sua conta (se você informar) e conhecer, de forma agregada, o perfil dos membros para planejar os conteúdos do portal | Consentimento (art. 7º, I): você escolhe preencher e pode apagar quando quiser |
 | Guardar as respostas do Embarque para sugerir por onde começar e, somadas às de todos, planejar os conteúdos do portal | Consentimento (art. 7º, I): as respostas são opcionais e você pode mudar ou apagar em Configurações |
 | Contar, de forma agregada, quantas contas existem, quantas carteiras foram abertas nos últimos 30 dias e quantas pessoas responderam o Embarque, para acompanhar o uso do portal | Legítimo interesse (art. 7º, IX): são só totais, sem nomes e sem o conteúdo de nenhuma carteira |
 
-Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. A sua carteira do Portfolio é visível só para você: não a usamos para recomendar ativos, não a compartilhamos e não usamos o conteúdo dela (ativos, quantidades, valores) em estatísticas. Para acompanhar o uso do portal, contamos apenas quantas carteiras existem e quantas foram abertas nos últimos 30 dias.
+Não vendemos seus dados, não os usamos para publicidade e não criamos perfis de comportamento. A sua carteira do Portfolio é visível só para você: não a usamos para recomendar ativos, não a compartilhamos e não usamos o conteúdo dela (ativos, quantidades, valores) em estatísticas. Para acompanhar o uso do portal, contamos apenas quantas carteiras existem e quantas foram abertas nos últimos 30 dias. O mesmo vale para o Diário de bordo: as suas receitas e despesas são visíveis só para você e não entram em nenhuma estatística.
 
-**Carteira pseudonimizada:** no banco de dados, a carteira e o histórico não levam o seu nome, o seu e-mail nem o identificador da sua conta. O mesmo vale para a data do último acesso à carteira. Eles ficam ligados a um código calculado pelo servidor do portal com uma chave secreta guardada fora do banco (pseudonimização, art. 13, § 4º, da LGPD). Quem tiver acesso ao banco vê carteiras, mas não consegue saber de quem é cada uma; só o servidor do portal refaz essa ligação, na hora em que você, logado, abre a sua carteira ou pede a exclusão da conta. Os dados continuam sendo seus dados pessoais e você mantém todos os direitos do item 8. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
+**Carteira e Diário de bordo pseudonimizados:** no banco de dados, a carteira, o histórico e os lançamentos do Diário de bordo não levam o seu nome, o seu e-mail nem o identificador da sua conta. O mesmo vale para a data do último acesso à carteira. Eles ficam ligados a códigos calculados pelo servidor do portal com uma chave secreta guardada fora do banco (pseudonimização, art. 13, § 4º, da LGPD); o código do Diário é diferente do código da carteira, para que nem o código ligue um ao outro. Quem tiver acesso ao banco vê carteiras e lançamentos, mas não consegue saber de quem é cada um; só o servidor do portal refaz essa ligação, na hora em que você, logado, abre a sua carteira ou o seu Diário, ou pede a exclusão da conta. Os dados continuam sendo seus dados pessoais e você mantém todos os direitos do item 8. Se um dia quisermos enviar novidades por e-mail, vamos pedir o seu consentimento antes.
 
 ## 4. Dados da sua conta Google
 
@@ -96,6 +98,7 @@ Também podemos compartilhar dados quando a lei exigir ou por ordem de autoridad
 - **Carteira do Portfolio:** até você apagar a operação, remover o ativo ou excluir a conta (a exclusão da conta apaga a carteira inteira na hora).
 - **Histórico da carteira:** enquanto a conta existir, para os gráficos mostrarem até 10 anos; apagar uma operação ou remover um ativo não apaga os dias já registrados. A exclusão da conta apaga todo o histórico na hora.
 - **Data do último acesso à carteira:** é trocada a cada acesso e apagada na hora com a exclusão da conta.
+- **Diário de bordo:** até você apagar o lançamento ou excluir a conta (a exclusão da conta apaga o Diário inteiro na hora).
 - **Registros técnicos de acesso da hospedagem:** pelo prazo definido pelo fornecedor, em geral poucos dias.
 - Cópias de segurança mantidas pelos fornecedores são apagadas nos ciclos normais deles.
 

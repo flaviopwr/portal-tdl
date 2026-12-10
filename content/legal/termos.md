@@ -1,4 +1,4 @@
-*Última atualização: 06/12/2026*
+*Última atualização: 10/12/2026*
 
 ## 1. Quem somos
 
@@ -9,7 +9,7 @@ Estes Termos valem para todo o portal: as áreas abertas a qualquer visitante e 
 ## 2. O que o portal oferece
 
 - **Aberto a todos:** página inicial; página Mercado, com cotações, Tesouro Direto e as maiores altas e baixas do Ibovespa; e página Calculadoras (juros compostos, reserva de emergência, aporte para uma meta e tempo até a meta).
-- **Só para membros (com login):** notícias selecionadas, relatórios, análises, a página Estratégia e o Portfolio, onde você acompanha a sua própria carteira.
+- **Só para membros (com login):** notícias selecionadas, relatórios, análises, a página Estratégia, o Portfolio, onde você acompanha a sua própria carteira, e o Diário de bordo, onde você anota as suas receitas e despesas.
 
 A inscrição é gratuita, e você pode usar sua conta em quantos dispositivos quiser (computador, celular, tablet). Podemos incluir, mudar ou retirar seções e funções a qualquer momento.
 
@@ -38,6 +38,7 @@ Relatórios, análises e estratégias publicados no portal expressam a opinião 
 
 - As cotações e taxas vêm de fontes externas (HG Brasil, brapi e B3, Tesouro Transparente, CoinGecko para criptomoedas e o dólar PTAX do Banco Central para converter operações de cripto) e podem ter **atraso**: o ticker é atualizado a cada 15 a 45 minutos durante o pregão, o ranking de altas e baixas tem cerca de 30 minutos de atraso, e as taxas do Tesouro são as de compra divulgadas no arquivo diário do Tesouro. Não use o portal para operar em tempo real.
 - No Portfolio, o saldo é uma estimativa feita com esses preços: o valor real de venda pode ser diferente (custos, impostos, preço no momento da venda). As operações (datas, quantidades, preços e taxas) são informadas por você, e o portal não se conecta à sua corretora. O preço médio é calculado pela regra usual das corretoras e serve como referência: para o imposto de renda, confira com a sua corretora ou um contador.
+- No Diário de bordo, as receitas e despesas são as que você anota, e o portal não se conecta ao seu banco. As somas e gráficos servem para organizar o seu orçamento e não são orientação financeira.
 - Podem ocorrer erros ou interrupções nas fontes. Quando uma fonte falha, o portal mostra o último fechamento disponível com um aviso.
 - As notícias mostram título e resumo publicados pelos próprios portais (como InfoMoney e Money Times), com link para a matéria original. O conteúdo das matérias pertence a esses portais.
 
