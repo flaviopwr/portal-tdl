@@ -21,7 +21,7 @@ function Cabeca() {
     <section className="page-head"><div className="wrap">
       <div className="eyebrow">Área do membro</div>
       <h1 className="display">Diário de bordo</h1>
-      <p>Anote o que entra e o que sai e veja para onde o dinheiro está indo, mês a mês e dia a dia.</p>
+      <p>Anote o que entra e o que sai e veja para onde o dinheiro está indo.</p>
     </div></section>
   );
 }

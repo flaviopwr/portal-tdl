@@ -230,10 +230,12 @@ function BlocoCategorias({ titulo, sub, itens, cor, vazio, exemplo }: { titulo: 
 /** Tabela categoria × mês: a consolidação de cada categoria mês a mês, com total e média. */
 function TabelaMensal({ linhas }: { linhas: ReturnType<typeof consolidarMensal> }) {
   const caixa = useRef<HTMLDivElement>(null);
-  // Começa mostrando os meses mais recentes (à direita)
+  // Começa fechada: a tabela só aparece com um clique no título
+  const [aberta, setAberta] = useState(false);
+  // Ao abrir, mostra primeiro os meses mais recentes (à direita)
   useEffect(() => {
-    if (caixa.current) caixa.current.scrollLeft = caixa.current.scrollWidth;
-  }, [linhas.length]);
+    if (aberta && caixa.current) caixa.current.scrollLeft = caixa.current.scrollWidth;
+  }, [aberta, linhas.length]);
   const n = linhas.length || 1;
   const soma = (f: (m: (typeof linhas)[number]) => number) => linhas.reduce((a, m) => a + Math.round(f(m) * 100), 0) / 100;
   const celula = (v: number) => (v === 0 ? <span className="dv-zero">—</span> : reais(v));
@@ -243,13 +245,15 @@ function TabelaMensal({ linhas }: { linhas: ReturnType<typeof consolidarMensal> 
     cats: CATEGORIAS[tp.id].map((c) => chaveCategoria(tp.id, c.id)).filter((k) => linhas.some((m) => (m.porCategoria[k] ?? 0) !== 0)),
   }));
   return (
-    <div className="db-bloco">
-      <div className="db-cab">
-        <div>
-          <h3>Categorias mês a mês</h3>
-          <p>Total de cada categoria em cada mês do período, com o total e a média por mês</p>
-        </div>
-      </div>
+    <div className={`db-bloco dv-recolhe${aberta ? " aberta" : ""}`}>
+      <h3 className="dv-recolhe-titulo">
+        <button type="button" aria-expanded={aberta} aria-controls="dv-categorias-mes" onClick={() => setAberta((a) => !a)}>
+          <span>Categorias mês a mês</span>
+          <small>{aberta ? "Esconder" : "Ver tabela"}</small>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      </h3>
+      {aberta && (<div id="dv-categorias-mes">
       <div className="pf-tabela dv-matriz" ref={caixa} tabIndex={0} aria-label="Tabela de categorias mês a mês (role para os lados)">
         <table>
           <thead>
@@ -295,6 +299,7 @@ function TabelaMensal({ linhas }: { linhas: ReturnType<typeof consolidarMensal> 
         </table>
       </div>
       <p className="note" style={{ margin: "8px 0 10px" }}>A média divide o total pelos {linhas.length} meses do período, contando os meses sem lançamento.</p>
+      </div>)}
     </div>
   );
 }
