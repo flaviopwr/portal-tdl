@@ -18,7 +18,7 @@ export function AvisoPrivacidade() {
           <circle cx="12" cy="15" r="1.6" fill="#fff" />
           <path d="M12 15.6v2.3" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
-        <p>Só você vê os seus dados, e no banco de dados a carteira fica guardada sem o seu nome nem o seu e-mail.</p>
+        <p>Segurança é a nossa preocupação: ninguém mais vê a sua carteira no portal, e ela fica guardada com criptografia e sem o seu nome ou e-mail.</p>
         <button type="button" className="priv-x" aria-label="Fechar mensagem" onClick={() => setAberto(false)}>
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
         </button>
