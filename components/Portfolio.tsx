@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { apagarAtivo as apagarAtivoNoServidor, apagarOperacao as apagarOperacaoNoServidor, dolarDoDia, gravarFotoHoje, historicoDoAtivo, incluirOperacao } from "@/app/portfolio/acoes";
+import { apagarAtivo as apagarAtivoNoServidor, apagarOperacao as apagarOperacaoNoServidor, dolarDoDia, editarOperacao, gravarFotoHoje, historicoDoAtivo, incluirOperacao } from "@/app/portfolio/acoes";
 import { dataBR, dataHoraBR } from "@/lib/formatos";
 import { chaveAtivo, listaMeses, mesAnterior, type HistoricoMensal, type PrecosMensais } from "@/lib/fechamento";
 import {
@@ -105,7 +105,8 @@ export function PortfolioEntrar() {
 }
 
 type Ordem = { coluna: keyof LinhaCalculada | "pct"; desc: boolean };
-type NovaOp = { classe: Classe; ativo?: string; tipo?: Tipo };
+/** Formulário de operação: nova (pode vir com ativo e tipo) ou edição de uma operação registrada. */
+type NovaOp = { classe: Classe; ativo?: string; tipo?: Tipo; editar?: Operacao };
 type AtivoSel = { classe: Classe; ativo: string };
 
 export function Portfolio({ modo, inicial, precos, historico, mensal }: {
@@ -228,6 +229,39 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
     return null;
   }
 
+  /** Edita data, quantidade, preço (ou US$) e taxas; o ativo e o tipo ficam como estão. */
+  async function salvarEdicao(antiga: Operacao, form: FormOperacao): Promise<string | null> {
+    const f: FormOperacao = { ...form, classe: antiga.classe, ativo: antiga.ativo, tipo: antiga.tipo };
+    const v = validarOperacao(f, () => true, hojeSP());
+    if (!v.ok) return Object.values(v.erros)[0] ?? "Confira os campos.";
+    const d = v.dados;
+    // Confere a carteira com a mudança antes de mandar (o servidor confere de novo)
+    const teste = posicoesDeOperacoes(ops.map((o) => (o.id === antiga.id ? { ...antiga, data: d.data, quantidade: d.quantidade, preco: d.preco || antiga.preco, taxas: d.taxas } : o)));
+    if (!teste.ok) return antiga.tipo === "compra" ? "Com essa mudança, uma venda depois desta compra fica maior que a quantidade em carteira. Confira as operações." : teste.erro;
+
+    let nova: Operacao;
+    if (real) {
+      const r = await editarOperacao(antiga.id, f);
+      if (!r.ok) {
+        const volta = r.restaurada;
+        if (volta) setOps((os) => os.map((o) => (o.id === antiga.id ? volta : o)));
+        return r.erro;
+      }
+      nova = r.dados;
+    } else {
+      let extra: Partial<Operacao> = {};
+      if (antiga.classe === "cripto") {
+        const ptax = await dolarDoDia(d.data);
+        if (!ptax) return "Não consegui a cotação do dólar (PTAX) agora. Tente de novo em alguns minutos.";
+        extra = { dolar: ptax.dolar, ...precoCripto(d.valor_usd!, d.quantidade, ptax.dolar) };
+      }
+      nova = { ...antiga, data: d.data, quantidade: d.quantidade, preco: d.preco, taxas: d.taxas, ...extra };
+    }
+    setOps((os) => os.map((o) => (o.id === antiga.id ? nova : o)));
+    completarHistorico(nova);
+    return null;
+  }
+
   async function apagarOp(op: Operacao): Promise<string | null> {
     const resto = ops.filter((o) => o.id !== op.id);
     if (!posicoesDeOperacoes(resto).ok) return "Não dá para apagar esta compra: as vendas depois dela ficariam maiores que a quantidade em carteira. Apague a venda primeiro.";
@@ -298,6 +332,7 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
                     contar={(l) => ops.filter((o) => o.classe === l.classe && o.ativo === l.ativo).length}
                     lancamentos={(l) => ordenar(ops.filter((o) => o.classe === l.classe && o.ativo === l.ativo))}
                     aoNovaOp={(l) => setNova({ classe: l.classe, ativo: l.ativo })}
+                    aoEditar={(o) => setNova({ classe: o.classe, ativo: o.ativo, tipo: o.tipo, editar: o })}
                     aoVerOps={(l) => setVerOps({ classe: l.classe, ativo: l.ativo })} aoRemover={setRemover} />
                 ) : (
                   <p className="pf-vazio">Nenhum ativo de {c.titulo} ainda. Clique em <strong>+ Nova operação</strong> e registre sua primeira compra.</p>
@@ -321,6 +356,7 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
           posicao={posDoAtivo}
           aoFechar={() => setVerOps(null)}
           aoNova={() => { setNova({ classe: verOps.classe, ativo: verOps.ativo }); setVerOps(null); }}
+          aoEditar={(o) => { setNova({ classe: o.classe, ativo: o.ativo, tipo: o.tipo, editar: o }); setVerOps(null); }}
           aoApagar={apagarOp}
         />
       )}
@@ -330,10 +366,14 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
           b3={precos.b3}
           tesouro={precos.tesouro}
           nomeAtivo={nova.ativo ? (nova.classe === "tesouro" ? nomeDe(nova.classe, nova.ativo) : nova.ativo) : null}
-          temNaCarteira={(classe, ativo) => posicoes.find((p) => p.classe === classe && p.ativo === ativo)?.quantidade ?? 0}
+          temNaCarteira={(classe, ativo) => {
+            // Na edição, a quantidade em carteira não conta a própria operação
+            const sem = nova.editar ? posicoesDeOperacoes(ops.filter((o) => o.id !== nova.editar!.id)) : null;
+            return ((sem && sem.ok ? sem.posicoes : posicoes).find((p) => p.classe === classe && p.ativo === ativo)?.quantidade) ?? 0;
+          }}
           aoFechar={() => setNova(null)}
           aoSalvar={async (form) => {
-            const erro = await salvar(form);
+            const erro = nova.editar ? await salvarEdicao(nova.editar, form) : await salvar(form);
             if (!erro) setNova(null);
             return erro;
           }}
@@ -380,17 +420,18 @@ const ICONE = {
   mais: "M12 5v14M5 12h14",
   lista: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
   lixo: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+  lapis: "M4 20h4L19 9a2.12 2.12 0 0 0-3-3L5 17v3zM14.5 7.5l3 3",
 };
 function Icone({ d }: { d: string }) {
   return <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, contar, lancamentos, aoNovaOp, aoVerOps, aoRemover }: {
+function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, contar, lancamentos, aoNovaOp, aoEditar, aoVerOps, aoRemover }: {
   linhas: LinhaCalculada[]; classe: Classe; investido: number; saldo: number; variacao: number | null; totalCarteira: number;
   contar: (l: LinhaCalculada) => number;
   /** Compras e vendas do ativo, da mais antiga para a mais recente: uma linha cada, embaixo do ativo. */
   lancamentos: (l: LinhaCalculada) => Operacao[];
-  aoNovaOp: (l: LinhaCalculada) => void; aoVerOps: (l: LinhaCalculada) => void; aoRemover: (l: LinhaCalculada) => void;
+  aoNovaOp: (l: LinhaCalculada) => void; aoEditar: (o: Operacao) => void; aoVerOps: (l: LinhaCalculada) => void; aoRemover: (l: LinhaCalculada) => void;
 }) {
   const [ordem, setOrdem] = useState<Ordem>({ coluna: "saldo", desc: true });
   const ordenadas = useMemo(() => {
@@ -455,7 +496,10 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, con
                 <td className="num" title={o.tipo === "compra" ? "Preço pago na compra" : "Preço recebido na venda"}>{reais(o.preco)}</td>
                 <td />
                 <td className="num">{o.tipo === "compra" && l.precoAtual !== null && o.preco > 0 ? <Chg v={l.precoAtual / o.preco - 1} /> : null}</td>
-                <td /><td /><td />
+                <td /><td />
+                <td className="pf-botoes">
+                  <button type="button" onClick={() => aoEditar(o)} aria-label={`Editar ${o.tipo} de ${dataBR(o.data)} de ${classe === "tesouro" ? l.nome : l.ativo}`} title="Editar lançamento"><Icone d={ICONE.lapis} /></button>
+                </td>
               </tr>
             ))}
             </Fragment>
@@ -478,6 +522,9 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, con
   );
 }
 
+/** Número para o campo do formulário: vírgula decimal e sem ponto de milhar ("1234,5"). */
+const numeroCampo = (v: number, min: number, max: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: false });
+
 function FormOp({ nova, b3, tesouro, nomeAtivo, temNaCarteira, aoFechar, aoSalvar }: {
   nova: NovaOp; b3: Precos["b3"]; tesouro: Precos["tesouro"]; nomeAtivo: string | null;
   temNaCarteira: (classe: Classe, ativo: string) => number;
@@ -488,7 +535,18 @@ function FormOp({ nova, b3, tesouro, nomeAtivo, temNaCarteira, aoFechar, aoSalva
   const campos = CAMPOS[classe];
   const idLista = useId();
   const hoje = hojeSP();
-  const [form, setForm] = useState<FormOperacao>({ classe, ativo: nova.ativo ?? "", tipo: nova.tipo ?? "compra", data: hoje, quantidade: "", preco: "", taxas: "", valor_usd: "" });
+  const ed = nova.editar;
+  const [form, setForm] = useState<FormOperacao>(() =>
+    ed
+      ? {
+          classe, ativo: ed.ativo, tipo: ed.tipo, data: ed.data,
+          quantidade: numeroCampo(ed.quantidade, 0, 8),
+          preco: classe === "cripto" ? "" : numeroCampo(ed.preco, 2, 8),
+          taxas: ed.taxas ? numeroCampo(ed.taxas, 2, 2) : "",
+          valor_usd: classe === "cripto" && ed.preco_usd ? numeroCampo(Math.round(ed.preco_usd * ed.quantidade * 100) / 100, 2, 2) : "",
+        }
+      : { classe, ativo: nova.ativo ?? "", tipo: nova.tipo ?? "compra", data: hoje, quantidade: "", preco: "", taxas: "", valor_usd: "" },
+  );
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [ptax, setPtax] = useState<{ data: string; dolar: number } | null | "carregando">(null);
@@ -541,13 +599,13 @@ function FormOp({ nova, b3, tesouro, nomeAtivo, temNaCarteira, aoFechar, aoSalva
   }
 
   return (
-    <Aviso titulo={nomeAtivo ? `Nova operação · ${nomeAtivo}` : `Nova operação em ${c.titulo}`} aoFechar={aoFechar}>
+    <Aviso titulo={ed ? `Editar ${ed.tipo} · ${nomeAtivo ?? ed.ativo}` : nomeAtivo ? `Nova operação · ${nomeAtivo}` : `Nova operação em ${c.titulo}`} aoFechar={aoFechar}>
       <form className="pf-form" onSubmit={enviar} noValidate>
         <fieldset className="pf-tipo">
           <legend className="sr-only">Tipo de operação</legend>
           {(["compra", "venda"] as Tipo[]).map((t) => (
             <label key={t} className={form.tipo === t ? "ativo" : undefined}>
-              <input type="radio" name="pf-tipo" value={t} checked={form.tipo === t} onChange={() => setForm((f) => ({ ...f, tipo: t }))} {...(t === "compra" && nomeAtivo ? { "data-foco": true } : {})} />
+              <input type="radio" name="pf-tipo" value={t} checked={form.tipo === t} disabled={Boolean(ed) && form.tipo !== t} onChange={() => setForm((f) => ({ ...f, tipo: t }))} {...(t === "compra" && nomeAtivo && !ed ? { "data-foco": true } : {})} />
               {t === "compra" ? "Compra" : "Venda"}
             </label>
           ))}
@@ -577,7 +635,7 @@ function FormOp({ nova, b3, tesouro, nomeAtivo, temNaCarteira, aoFechar, aoSalva
         <div className="pf-linha">
           <div className="field">
             <label htmlFor="pf-data">Data</label>
-            <input id="pf-data" type="date" value={form.data} max={hoje} min="1990-01-01" onChange={muda("data")} />
+            <input id="pf-data" type="date" value={form.data} max={hoje} min="1990-01-01" onChange={muda("data")} {...(ed ? { "data-foco": true } : {})} />
           </div>
           <div className="field">
             <label htmlFor="pf-qtd">Quantidade</label>
@@ -607,19 +665,20 @@ function FormOp({ nova, b3, tesouro, nomeAtivo, temNaCarteira, aoFechar, aoSalva
         {campos.taxas && <p className="pf-dica">Corretagem, emolumentos e outras taxas da nota. {venda ? "Na venda, são descontadas do valor recebido." : "Na compra, entram no preço médio."}</p>}
         {resumo && <p className="pf-total" aria-live="polite">{resumo}</p>}
         {campos.dolar && <p className="pf-dica">Convertido para reais pelo dólar PTAX de venda do Banco Central na data da operação (fim de semana e feriado usam o último dia útil).</p>}
+        {ed && <p className="pf-dica">Na edição, o ativo e o tipo da operação não mudam. Para trocar, apague e registre de novo.</p>}
         {erro && <p className="err" role="alert">{erro}</p>}
         <div className="botoes">
           <button type="button" className="ghostbtn-claro" onClick={aoFechar}>Cancelar</button>
-          <button type="submit" className="btn" style={{ height: 46 }} disabled={salvando}>{salvando ? "Salvando…" : venda ? "Registrar venda" : "Registrar compra"}</button>
+          <button type="submit" className="btn" style={{ height: 46 }} disabled={salvando}>{salvando ? "Salvando…" : ed ? "Salvar alterações" : venda ? "Registrar venda" : "Registrar compra"}</button>
         </div>
       </form>
     </Aviso>
   );
 }
 
-function ListaOperacoes({ classe, nome, ops, posicao, aoFechar, aoNova, aoApagar }: {
+function ListaOperacoes({ classe, nome, ops, posicao, aoFechar, aoNova, aoEditar, aoApagar }: {
   classe: Classe; nome: string; ops: Operacao[]; posicao: LinhaCalculada | undefined;
-  aoFechar: () => void; aoNova: () => void; aoApagar: (o: Operacao) => Promise<string | null>;
+  aoFechar: () => void; aoNova: () => void; aoEditar: (o: Operacao) => void; aoApagar: (o: Operacao) => Promise<string | null>;
 }) {
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -639,7 +698,7 @@ function ListaOperacoes({ classe, nome, ops, posicao, aoFechar, aoNova, aoApagar
               <th className="num"><span>Preço (R$)</span></th>
               {campos.taxas && <th className="num"><span>Taxas</span></th>}
               <th className="num"><span>Total (R$)</span></th>
-              <th><span className="sr-only">Apagar</span></th>
+              <th><span className="sr-only">Editar ou apagar</span></th>
             </tr>
           </thead>
           <tbody>
@@ -663,7 +722,10 @@ function ListaOperacoes({ classe, nome, ops, posicao, aoFechar, aoNova, aoApagar
                       <button type="button" onClick={() => { setConfirmar(null); setErro(null); }}>Não</button>
                     </span>
                   ) : (
-                    <button type="button" onClick={() => { setConfirmar(o.id); setErro(null); }} aria-label={`Apagar ${o.tipo} de ${dataBR(o.data)}`} title="Apagar operação"><Icone d={ICONE.lixo} /></button>
+                    <>
+                      <button type="button" onClick={() => aoEditar(o)} aria-label={`Editar ${o.tipo} de ${dataBR(o.data)}`} title="Editar operação"><Icone d={ICONE.lapis} /></button>
+                      <button type="button" onClick={() => { setConfirmar(o.id); setErro(null); }} aria-label={`Apagar ${o.tipo} de ${dataBR(o.data)}`} title="Apagar operação"><Icone d={ICONE.lixo} /></button>
+                    </>
                   )}
                 </td>
               </tr>

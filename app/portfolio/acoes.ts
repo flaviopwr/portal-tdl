@@ -8,7 +8,7 @@ import { ativoExiste, donoDe, faltaConfigurar, precoMercado, rpc } from "@/lib/c
 import { obterPtax } from "@/lib/dados";
 import type { HistoricoMensal } from "@/lib/fechamento";
 import { buscarHistorico } from "@/lib/historico";
-import { precoCripto, validarOperacao, type FormOperacao, type Operacao } from "@/lib/operacoes";
+import { posicoesDeOperacoes, precoCripto, validarOperacao, type FormOperacao, type Operacao } from "@/lib/operacoes";
 import { hojeSP, type Foto } from "@/lib/patrimonio";
 import { CLASSES, type Classe } from "@/lib/portfolio";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -65,6 +65,86 @@ export async function incluirOperacao(form: FormOperacao): Promise<Resposta<Oper
   });
   if (erro || !id) return { ok: false, erro: mensagem(erro ?? "") };
   return { ok: true, dados: { id: String(id), classe: d.classe, ativo: d.ativo, tipo: d.tipo, data: d.data, quantidade: d.quantidade, preco, taxas: d.taxas, preco_usd: precoUsd, dolar } };
+}
+
+/** Operações gravadas da carteira (o banco é a fonte da verdade para classe, ativo e tipo). */
+async function lerOperacoes(dono: string): Promise<Operacao[] | null> {
+  const { data, erro } = await rpc<{ operacoes: Record<string, unknown>[] }>("carteira_ler", { p_dono: dono, p_desde: hojeSP() });
+  if (erro || !data) return null;
+  const n = (v: unknown) => Number(v) || 0;
+  return data.operacoes.map((o) => ({
+    id: String(o.id), classe: o.classe as Classe, ativo: String(o.ativo), tipo: o.tipo === "venda" ? "venda" : "compra",
+    data: String(o.data), quantidade: n(o.quantidade), preco: n(o.preco), taxas: n(o.taxas),
+    preco_usd: o.preco_usd === null ? null : n(o.preco_usd), dolar: o.dolar === null ? null : n(o.dolar),
+  }));
+}
+
+/**
+ * Edita data, quantidade, preço (ou valor em US$) e taxas de uma operação. O ativo e o tipo nunca mudam.
+ * Confere a carteira inteira com a mudança antes de gravar; depois grava a nova e apaga a antiga numa ordem
+ * que nunca deixa uma venda maior que a posição (compra: inclui e apaga; venda: apaga e inclui),
+ * desfazendo o primeiro passo se o segundo falhar.
+ */
+export async function editarOperacao(id: string, form: FormOperacao): Promise<{ ok: true; dados: Operacao } | { ok: false; erro: string; restaurada?: Operacao }> {
+  const dono = await donoLogado();
+  if (!dono) return { ok: false, erro: "Sua sessão expirou. Entre de novo para salvar." };
+  if (!/^[0-9a-f-]{36}$/i.test(String(id)) || !form) return { ok: false, erro: "Operação inválida." };
+  const ops = await lerOperacoes(dono);
+  if (!ops) return { ok: false, erro: "Não foi possível salvar agora. Tente de novo." };
+  const antiga = ops.find((o) => o.id === id);
+  if (!antiga) return { ok: false, erro: "Esta operação não existe mais. Atualize a página." };
+
+  const hoje = hojeSP();
+  const v = validarOperacao({ ...form, classe: antiga.classe, ativo: antiga.ativo, tipo: antiga.tipo }, () => true, hoje);
+  if (!v.ok) return { ok: false, erro: Object.values(v.erros)[0] ?? "Confira os campos." };
+  const d = v.dados;
+  let preco = d.preco;
+  let precoUsd: number | null = null;
+  let dolar: number | null = null;
+  if (antiga.classe === "cripto") {
+    const ptax = await obterPtax(d.data);
+    if (!ptax) return { ok: false, erro: "Não consegui a cotação do dólar (PTAX) agora. Tente de novo em alguns minutos." };
+    dolar = ptax.dolar;
+    ({ preco, preco_usd: precoUsd } = precoCripto(d.valor_usd!, d.quantidade, dolar));
+  }
+  const nova: Operacao = { ...antiga, data: d.data, quantidade: d.quantidade, preco, taxas: antiga.classe === "acoes" || antiga.classe === "etfs" ? d.taxas : 0, preco_usd: precoUsd, dolar };
+  const teste = posicoesDeOperacoes(ops.map((o) => (o.id === id ? nova : o)));
+  if (!teste.ok) return { ok: false, erro: antiga.tipo === "compra"
+    ? "Com essa mudança, uma venda depois desta compra fica maior que a quantidade em carteira. Confira as operações."
+    : "A venda fica maior que a quantidade que você tinha nessa data. Confira as operações." };
+
+  const mercado = await precoMercado(antiga.classe, antiga.ativo);
+  const incluir = (o: Operacao) => rpc<string>("carteira_incluir_operacao", {
+    p_dono: dono, p_classe: o.classe, p_ativo: o.ativo, p_tipo: o.tipo, p_data: o.data,
+    p_quantidade: o.quantidade, p_preco: o.preco, p_taxas: o.taxas, p_preco_usd: o.preco_usd ?? null, p_dolar: o.dolar ?? null,
+    p_preco_mercado: o.data < hoje ? mercado : null,
+  });
+  const apagar = (opId: string) => rpc("carteira_apagar_operacao", { p_dono: dono, p_id: opId, p_preco_mercado: mercado });
+  const falhou = { ok: false as const, erro: "Não foi possível salvar agora. Tente de novo." };
+
+  if (antiga.tipo === "compra") {
+    const r = await incluir(nova);
+    if (r.erro || !r.data) return { ok: false, erro: mensagem(r.erro ?? "") };
+    const a = await apagar(id);
+    if (a.erro) {
+      await apagar(String(r.data)); // desfaz: volta a ficar só a operação antiga
+      return falhou;
+    }
+    return { ok: true, dados: { ...nova, id: String(r.data) } };
+  }
+  const a = await apagar(id);
+  if (a.erro) return falhou;
+  const r = await incluir(nova);
+  if (r.erro || !r.data) {
+    const volta = await incluir(antiga); // desfaz: regrava a venda antiga
+    if (volta.erro || !volta.data) {
+      console.error(`[portfolio] editar: não consegui regravar a venda antiga: ${volta.erro}`);
+      return { ok: false, erro: "Não foi possível salvar, e a venda antiga não pôde ser regravada. Atualize a página e registre a venda de novo." };
+    }
+    // A venda antiga voltou com um código novo: a tela troca o código para continuar editando e apagando
+    return { ok: false, erro: mensagem(r.erro ?? ""), restaurada: { ...antiga, id: String(volta.data) } };
+  }
+  return { ok: true, dados: { ...nova, id: String(r.data) } };
 }
 
 export async function apagarOperacao(id: string, classe: Classe, ativo: string): Promise<Resposta> {
