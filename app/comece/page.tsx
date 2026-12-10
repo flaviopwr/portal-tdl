@@ -65,7 +65,7 @@ export default function Pagina() {
               <p>Os grandes números da semana, explicados em menos de um minuto, no Instagram e no YouTube.</p>
             </div>
             <div className="comece-redes-links">
-              {REDES.map((r) => (
+              {REDES.filter((r) => r.videos).map((r) => (
                 <a key={r.id} className="ghostbtn" href={r.href} target="_blank" rel="me noopener noreferrer">
                   <IconeRede id={r.id} tamanho={22} />
                   <span><b>{r.rotulo}</b><small>{r.usuario}</small></span>

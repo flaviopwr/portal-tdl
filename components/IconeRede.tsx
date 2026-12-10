@@ -1,7 +1,7 @@
-import { siInstagram, siYoutube } from "simple-icons";
+import { siInstagram, siX, siYoutube } from "simple-icons";
 
 /** Ícones oficiais das redes (pacote Simple Icons, CC0), em uma cor só, como pedem as marcas para links de perfil. */
-const ICONES = { instagram: siInstagram, youtube: siYoutube } as const;
+const ICONES = { instagram: siInstagram, youtube: siYoutube, x: siX } as const;
 
 export type IdRede = keyof typeof ICONES;
 
