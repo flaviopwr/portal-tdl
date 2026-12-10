@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { dataBR } from "@/lib/formatos";
-import {
-  CLASSES_IDS, PERIODOS, comFotoDeHoje, hojeSP, mensal, montarSerie, reaisCurto, resumoSerie, rotulosMensais,
-  type Foto, type Movimento, type Periodo,
-} from "@/lib/patrimonio";
+import { fechamentos, serieMensal, type HistoricoMensal } from "@/lib/fechamento";
+import type { Operacao } from "@/lib/operacoes";
+import { CLASSES_IDS, PERIODOS, hojeSP, inicioPeriodo, reaisCurto, rotulosMensais, type Foto, type Periodo } from "@/lib/patrimonio";
 import { CLASSES, porcentagem, reais, type Classe } from "@/lib/portfolio";
 import { Grafico, type TipoGrafico } from "./Grafico";
 
@@ -128,12 +126,19 @@ function Suspenso({ rotulo, icone, children, largura = 220 }: { rotulo: ReactNod
   );
 }
 
-export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
-  fotos: Foto[];
-  movimentos: Movimento[];
+const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const mesCurto = (mes: string) => `${MESES_CURTOS[Number(mes.slice(5, 7)) - 1]}/${mes.slice(0, 4)}`;
+const lista = (itens: string[]) => (itens.length <= 1 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens.at(-1)}`);
+
+export function Dashboard({ ops, historico, atual, fotoHoje, exemplo }: {
+  /** Compras e vendas, com as datas. */
+  ops: Operacao[];
+  /** Fechamento de cada ativo no último dia útil de cada mês. */
+  historico: HistoricoMensal;
+  /** Cotação mais recente de cada ativo (nulo sem cotação). */
+  atual: (classe: Classe, ativo: string) => number | null;
   fotoHoje: Foto;
   exemplo: boolean;
-  aviso?: string | null;
 }) {
   const [periodo, setPeriodo] = useState<Periodo>("ano");
   const [tipo, setTipo] = useState<TipoGrafico>("montanha");
@@ -141,17 +146,30 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
   const [tabela, setTabela] = useState(false);
   const hoje = hojeSP();
 
-  // Cálculo dia a dia (aportes no meio do mês) e exibição mês a mês; o mês atual usa as cotações de agora
-  const diaria = useMemo(() => montarSerie(comFotoDeHoje(fotos, fotoHoje), movimentos, classes, periodo, hoje), [fotos, fotoHoje, movimentos, classes, periodo, hoje]);
-  const serie = useMemo(() => mensal(diaria), [diaria]);
+  // Um ponto por mês: posição no último dia útil (pelas datas das operações) × fechamento do dia; o mês atual usa a cotação mais recente
+  const meses = useMemo(() => fechamentos(ops, historico, atual, hoje), [ops, historico, atual, hoje]);
+  const { pontos: serie, rentabilidade } = useMemo(() => serieMensal(meses, classes, periodo, hoje), [meses, classes, periodo, hoje]);
   const exibida = serie;
   const rotulos = useMemo(() => rotulosMensais(serie, hoje), [serie, hoje]);
-  const { rentabilidade } = resumoSerie(diaria);
   const piorQueda = serie.length ? Math.min(0, ...serie.map((p) => p.drawdown)) : 0;
-  const atual = serie.at(-1);
+  const ultimo = serie.at(-1);
   const todas = classes.length === CLASSES_IDS.length;
   const nomeSelecao = todas ? "carteira toda" : classes.map((c) => CLASSES.find((x) => x.id === c)!.titulo).join(" + ");
-  const primeiraData = fotos.length ? [...fotos].sort((a, b) => a.data.localeCompare(b.data))[0].data : hoje;
+
+  // Ativos que, em algum mês do período, entraram pelo preço de compra (sem fechamento grátis disponível)
+  const semFechamento = useMemo(() => {
+    const inicio = inicioPeriodo(periodo, hoje) ?? "";
+    const porAtivo = new Map<string, { de: string; ate: string }>();
+    for (const f of meses) {
+      if (f.atual || f.data < inicio) continue;
+      for (const k of f.semPreco) {
+        if (!classes.includes(k.split("|")[0] as Classe)) continue;
+        const r = porAtivo.get(k);
+        porAtivo.set(k, { de: r?.de ?? f.mes, ate: f.mes });
+      }
+    }
+    return [...porAtivo.entries()].map(([k, r]) => ({ nome: k.split("|").slice(1).join(" "), ...r }));
+  }, [meses, classes, periodo, hoje]);
 
   const alternarClasse = (c: Classe) =>
     setClasses((cs) => {
@@ -207,14 +225,16 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
         </div>
       </div>
 
-      {aviso && <p className="note" role="status">{aviso}</p>}
 
+      {serie.length === 0 ? (
+        <p className="note">Registre uma compra para ver a evolução da carteira mês a mês.</p>
+      ) : (<>
       <div className="db-bloco">
         <div className="db-cab">
           <div>
             <h3>Evolução patrimonial{exemplo && <span className="gr-exemplo">Dados de exemplo</span>}</h3>
-            <p>{todas ? "Carteira toda" : nomeSelecao} · valor atual {atual ? reais(atual.saldo) : "—"} · investido {atual ? reais(atual.investido) : "—"}</p>
-            <p>Mês a mês, pelo valor no fim de cada mês; o mês atual usa as cotações mais recentes.</p>
+            <p>{todas ? "Carteira toda" : nomeSelecao} · valor atual {ultimo ? reais(ultimo.saldo) : "—"} · investido {ultimo ? reais(ultimo.investido) : "—"}</p>
+            <p>Fechamento mensal: a carteira de cada mês, pelas datas das suas compras e vendas, vale o preço do último dia útil; o mês atual usa a cotação mais recente.</p>
           </div>
           {tipo !== "barra" && (
             <ul className="db-legenda" aria-label="Legenda">
@@ -230,7 +250,7 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
           mensal
           rotulosDica={rotulos}
           exemplo={exemplo}
-          rotulo={`Evolução patrimonial da ${nomeSelecao}, ${PERIODOS.find((p) => p.id === periodo)!.rotulo.toLowerCase()}. Valor atual ${atual ? reais(atual.saldo) : "sem dados"}. Use as setas para percorrer os meses.`}
+          rotulo={`Evolução patrimonial da ${nomeSelecao}, ${PERIODOS.find((p) => p.id === periodo)!.rotulo.toLowerCase()}. Valor atual ${ultimo ? reais(ultimo.saldo) : "sem dados"}. Use as setas para percorrer os meses.`}
           formatoEixo={reaisCurto}
           formatoValor={reais}
           series={[
@@ -262,14 +282,18 @@ export function Dashboard({ fotos, movimentos, fotoHoje, exemplo, aviso }: {
           series={[{ id: "queda", nome: "Drawdown", cor: COR_QUEDA, valores: exibida.map((p) => p.drawdown), principal: true }]}
         />
       </div>
+      </>)}
 
       <Alocacao foto={fotoHoje} />
 
-      {diaria.length < 2 && (
-        <p className="note">
-          O histórico começa em {dataBR(primeiraData)}. O portal grava o valor da sua carteira todos os dias às 19h, e o gráfico ganha um ponto por mês (o do mês atual acompanha as cotações). Os períodos de 5 e 10 anos se completam com o tempo.
+      {semFechamento.length > 0 && (
+        <p className="note" role="status">
+          Sem fechamento histórico para {lista(semFechamento.map((a) => `${a.nome} (${a.de === a.ate ? mesCurto(a.de) : `${mesCurto(a.de)} a ${mesCurto(a.ate)}`})`))}: nesses meses o ativo entra pelo preço médio de compra, e a valorização acumulada aparece no primeiro mês com fechamento.
         </p>
       )}
+      <p className="note">
+        Fechamentos grátis: ações e ETFs pela série histórica da B3 (a B3 publica os últimos 12 meses), Tesouro Direto pelo Tesouro Transparente e cripto pela Binance, em reais.
+      </p>
 
       <button type="button" className="db-link" aria-expanded={tabela} onClick={() => setTabela((t) => !t)}>
         {tabela ? "Esconder tabela" : "Ver em tabela"}

@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { apagarAtivo as apagarAtivoNoServidor, apagarOperacao as apagarOperacaoNoServidor, dolarDoDia, gravarFotoHoje, incluirOperacao } from "@/app/portfolio/acoes";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { apagarAtivo as apagarAtivoNoServidor, apagarOperacao as apagarOperacaoNoServidor, dolarDoDia, gravarFotoHoje, historicoDoAtivo, incluirOperacao } from "@/app/portfolio/acoes";
 import { dataBR, dataHoraBR } from "@/lib/formatos";
+import { chaveAtivo, listaMeses, mesAnterior, type HistoricoMensal, type PrecosMensais } from "@/lib/fechamento";
 import {
-  CAMPOS, LIMITE_OPERACOES, fluxoDaOperacao, ordenar, posicoesDeOperacoes, precoCripto, somarMovimento, totalOperacao, validarOperacao,
+  CAMPOS, LIMITE_OPERACOES, ordenar, posicoesDeOperacoes, precoCripto, totalOperacao, validarOperacao,
   type FormOperacao, type Operacao, type Tipo,
 } from "@/lib/operacoes";
 import {
   CLASSES, CRIPTOS, LIMITE_POSICOES, calcularCarteira, lerNumero, porcentagem, quantidade, reais,
   type Classe, type LinhaCalculada,
 } from "@/lib/portfolio";
-import { CLASSES_IDS, hojeSP, type Foto, type Movimento } from "@/lib/patrimonio";
+import { hojeSP, type Foto, type Movimento } from "@/lib/patrimonio";
 import { Aviso } from "./Aviso";
 import { Dashboard } from "./Dashboard";
 import { BotaoLogin, useSessao } from "./Sessao";
@@ -48,36 +49,39 @@ const EXEMPLO: Operacao[] = [
   { id: "e13", classe: "etfs", ativo: "IVVB11", tipo: "compra", data: "2025-04-22", quantidade: 40, preco: 365, taxas: 0 },
 ];
 
-/** Só no login simulado: histórico inventado para mostrar os gráficos (o gráfico diz "Dados de exemplo"). */
-function historicoExemplo(hoje: Foto): { fotos: Foto[]; movimentos: Movimento[] } {
-  let semente = 20231;
-  const aleatorio = () => ((semente = (semente * 48271) % 2147483647) / 2147483647);
-  const normal = () => Math.sqrt(-2 * Math.log(aleatorio() || 1e-9)) * Math.cos(2 * Math.PI * aleatorio());
-  const vol: Record<Classe, number> = { acoes: 0.012, cripto: 0.02, tesouro: 0.0012, etfs: 0.01 };
-  const ini = Date.UTC(2023, 0, 2);
-  const fim = Date.parse(`${hoje.data}T00:00:00Z`);
-  const dias: string[] = [];
-  for (let t = ini; t < fim; t += 864e5) dias.push(new Date(t).toISOString().slice(0, 10));
-  const fotos: Foto[] = dias.map((d) => ({ data: d, acoes: [0, 0], cripto: [0, 0], tesouro: [0, 0], etfs: [0, 0] }));
-  const movimentos: Movimento[] = [];
-  for (const c of CLASSES_IDS) {
-    const [invFim, saldoFim] = hoje[c];
-    if (invFim <= 0) continue;
-    const g: number[] = [1];
-    for (let i = 1; i < dias.length; i++) g.push(g[i - 1] * Math.exp(normal() * vol[c] + 0.0002));
-    const ajuste = saldoFim / invFim / (g[g.length - 1] || 1);
-    let inv = invFim * 0.35;
-    const passo = (invFim - inv) / Math.max(1, Math.round(dias.length / 30));
-    dias.forEach((d, i) => {
-      if (i > 0 && d.endsWith("-05") && inv + passo <= invFim + 1e-6) {
-        inv += passo;
-        movimentos.push({ data: d, classe: c, valor: passo * g[i] * ajuste });
-      }
-      fotos[i][c] = [inv, inv * g[i] * ajuste];
-    });
+/**
+ * Só no login simulado: fechamentos mensais inventados para mostrar o gráfico (o gráfico diz "Dados de exemplo").
+ * Cada ativo sai do preço da primeira compra e chega à cotação de hoje por um caminho aleatório, sempre o mesmo.
+ */
+function historicoDeExemplo(ops: Operacao[], preco: (c: Classe, a: string) => number | null, hoje: string): HistoricoMensal {
+  const precos: PrecosMensais = {};
+  const ultimoFechado = mesAnterior(hoje.slice(0, 7));
+  const vol: Record<Classe, number> = { acoes: 0.07, cripto: 0.16, tesouro: 0.012, etfs: 0.05 };
+  for (const o of ordenar(ops)) {
+    const k = chaveAtivo(o.classe, o.ativo);
+    if (precos[k] || o.tipo !== "compra") continue;
+    const meses = listaMeses(o.data.slice(0, 7), ultimoFechado);
+    const p0 = o.preco;
+    const p1 = preco(o.classe, o.ativo) ?? p0;
+    let semente = [...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 7) || 7;
+    const aleatorio = () => ((semente = (semente * 48271) % 2147483647) / 2147483647);
+    const passos = meses.map(() => (aleatorio() - 0.5) * 2 * vol[o.classe]);
+    let acum = 0;
+    const caminho = passos.map((x) => (acum += x));
+    const n = Math.max(1, meses.length);
+    precos[k] = Object.fromEntries(meses.map((m, i) => {
+      const t = (i + 1) / (n + 1);
+      return [m, p0 * (p1 / p0) ** t * Math.exp(caminho[i] - t * acum)];
+    }));
   }
-  return { fotos, movimentos };
+  return { precos, fimDeMes: {} };
 }
+
+const juntar = (h: HistoricoMensal, novo: HistoricoMensal): HistoricoMensal => {
+  const precos = { ...h.precos };
+  for (const [k, serie] of Object.entries(novo.precos)) precos[k] = { ...precos[k], ...serie };
+  return { precos, fimDeMes: { ...h.fimDeMes, ...novo.fimDeMes } };
+};
 
 /** Sem login: mostra o aviso e já abre o login; depois de entrar, a pessoa volta para esta página. */
 export function PortfolioEntrar() {
@@ -104,19 +108,21 @@ type Ordem = { coluna: keyof LinhaCalculada | "pct"; desc: boolean };
 type NovaOp = { classe: Classe; ativo?: string; tipo?: Tipo };
 type AtivoSel = { classe: Classe; ativo: string };
 
-export function Portfolio({ modo, inicial, precos, historico }: {
+export function Portfolio({ modo, inicial, precos, historico, mensal }: {
   modo: "real" | "simulado";
   /** Operações gravadas; nulo no login simulado (usa o exemplo). */
   inicial: Operacao[] | null;
   precos: Precos;
   /** Fotos diárias e fluxos (aportes e retiradas); nulo quando o banco ainda não tem a carteira. */
   historico: { fotos: Foto[]; movimentos: Movimento[] } | null;
+  /** Fechamentos mensais dos ativos da carteira (fontes grátis); nulo no login simulado. */
+  mensal?: HistoricoMensal | null;
 }) {
   const { membro } = useSessao();
   const real = modo === "real";
   const [ops, setOps] = useState<Operacao[]>(() => inicial ?? EXEMPLO);
   const [abertas, setAbertas] = useState<Set<string>>(() => new Set(["dashboard"]));
-  const [movimentos, setMovimentos] = useState<Movimento[]>(() => historico?.movimentos ?? []);
+  const [hist, setHist] = useState<HistoricoMensal>(() => mensal ?? { precos: {}, fimDeMes: {} });
   const [semHistorico, setSemHistorico] = useState(false);
   const [nova, setNova] = useState<NovaOp | null>(null);
   const [verOps, setVerOps] = useState<AtivoSel | null>(null);
@@ -145,10 +151,10 @@ export function Portfolio({ modo, inicial, precos, historico }: {
     [posicoes, b3, cripto, tesouro],
   );
 
-  const precoDe = (classe: Classe, ativo: string): number | null => {
+  const precoDe = useCallback((classe: Classe, ativo: string): number | null => {
     const p = classe === "cripto" ? cripto.get(ativo)?.preco : classe === "tesouro" ? tesouro.get(ativo)?.preco : b3.get(ativo)?.preco;
     return p !== undefined && Number.isFinite(p) && p > 0 ? p : null;
-  };
+  }, [b3, cripto, tesouro]);
 
   // Foto de agora, por classe: [investido, saldo]
   const hoje = hojeSP();
@@ -158,13 +164,8 @@ export function Portfolio({ modo, inicial, precos, historico }: {
     return f;
   }, [calculo, hoje]);
 
-  // Login simulado: histórico de exemplo (?historico=hoje mostra como fica no primeiro dia)
-  const [exemploHist, setExemploHist] = useState<{ fotos: Foto[]; movimentos: Movimento[] } | null>(null);
-  useEffect(() => {
-    if (real) return;
-    setExemploHist(new URLSearchParams(window.location.search).get("historico") === "hoje" ? { fotos: [], movimentos: [] } : historicoExemplo(fotoHoje));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [real]);
+  // Login simulado: fechamentos de exemplo para o gráfico
+  const histExemplo = useMemo(() => (real ? null : historicoDeExemplo(ops, precoDe, hoje)), [real, ops, precoDe, hoje]);
 
   // Grava a foto de hoje (a tarefa das 19h sobrescreve com os preços de fechamento)
   useEffect(() => {
@@ -176,7 +177,13 @@ export function Portfolio({ modo, inicial, precos, historico }: {
     return () => clearTimeout(t);
   }, [real, historico, semHistorico, fotoHoje]);
 
-  const registrarFluxo = (classe: Classe, valor: number) => setMovimentos((ms) => somarMovimento(ms, { data: hojeSP(), classe, valor }));
+  // Compra ou venda com data passada: busca os fechamentos do ativo para o gráfico (o resto da tela não espera)
+  const completarHistorico = (op: Operacao) => {
+    if (!real || op.data.slice(0, 7) >= hojeSP().slice(0, 7)) return;
+    const k = chaveAtivo(op.classe, op.ativo);
+    if (hist.precos[k]?.[op.data.slice(0, 7)] !== undefined) return;
+    historicoDoAtivo(op.classe, op.ativo, op.data.slice(0, 7)).then((r) => r && setHist((h) => juntar(h, r))).catch(() => undefined);
+  };
 
   if (!real && !membro) return <PortfolioEntrar />;
 
@@ -217,7 +224,7 @@ export function Portfolio({ modo, inicial, precos, historico }: {
       op = { id: `s${Date.now()}`, classe: d.classe, ativo: d.ativo, tipo: d.tipo, data: d.data, quantidade: d.quantidade, preco: d.preco, taxas: d.taxas, ...extra };
     }
     setOps((os) => [...os, op]);
-    registrarFluxo(op.classe, fluxoDaOperacao(op, hojeSP(), precoDe(op.classe, op.ativo)));
+    completarHistorico(op);
     return null;
   }
 
@@ -229,7 +236,6 @@ export function Portfolio({ modo, inicial, precos, historico }: {
       if (!r.ok) return r.erro;
     }
     setOps(resto);
-    registrarFluxo(op.classe, -fluxoDaOperacao(op, hojeSP(), precoDe(op.classe, op.ativo)));
     return null;
   }
 
@@ -239,7 +245,6 @@ export function Portfolio({ modo, inicial, precos, historico }: {
       if (!r.ok) return r.erro;
     }
     setOps((os) => os.filter((o) => !(o.classe === l.classe && o.ativo === l.ativo)));
-    registrarFluxo(l.classe, -l.quantidade * (l.precoAtual ?? l.preco_medio));
     return null;
   }
 
@@ -258,11 +263,11 @@ export function Portfolio({ modo, inicial, precos, historico }: {
               <p className="err" role="alert">O histórico ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0005_carteira_anonima.sql</code> no Supabase.)</p>
             ) : (
               <Dashboard
-                fotos={real ? historico!.fotos : exemploHist?.fotos ?? []}
-                movimentos={real ? movimentos : [...(exemploHist?.movimentos ?? []), ...movimentos]}
+                ops={ops}
+                historico={histExemplo ?? hist}
+                atual={precoDe}
                 fotoHoje={fotoHoje}
-                exemplo={!real && (exemploHist?.fotos.length ?? 0) > 0}
-                aviso={semHistorico ? "Não foi possível gravar a foto de hoje agora; o gráfico usa os valores da tela." : null}
+                exemplo={!real}
               />
             )}
           </div>
@@ -291,6 +296,7 @@ export function Portfolio({ modo, inicial, precos, historico }: {
                 {s.linhas.length ? (
                   <Tabela linhas={s.linhas} classe={s.classe} investido={s.investido} saldo={s.saldo} variacao={s.variacao} totalCarteira={t.saldo}
                     contar={(l) => ops.filter((o) => o.classe === l.classe && o.ativo === l.ativo).length}
+                    lancamentos={(l) => ordenar(ops.filter((o) => o.classe === l.classe && o.ativo === l.ativo))}
                     aoNovaOp={(l) => setNova({ classe: l.classe, ativo: l.ativo })}
                     aoVerOps={(l) => setVerOps({ classe: l.classe, ativo: l.ativo })} aoRemover={setRemover} />
                 ) : (
@@ -359,8 +365,9 @@ function Barra({ id, titulo, detalhe, investido, saldo, variacao, aberta, aoClic
   );
 }
 
-const COLUNAS: { id: Ordem["coluna"]; rotulo: string; num: boolean }[] = [
+const COLUNAS: { id: Ordem["coluna"] | "data"; rotulo: string; num: boolean }[] = [
   { id: "ativo", rotulo: "Ativo", num: false },
+  { id: "data", rotulo: "Data", num: false },
   { id: "quantidade", rotulo: "Quant.", num: true },
   { id: "preco_medio", rotulo: "Preço médio", num: true },
   { id: "precoAtual", rotulo: "Preço atual", num: true },
@@ -378,9 +385,11 @@ function Icone({ d }: { d: string }) {
   return <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, contar, aoNovaOp, aoVerOps, aoRemover }: {
+function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, contar, lancamentos, aoNovaOp, aoVerOps, aoRemover }: {
   linhas: LinhaCalculada[]; classe: Classe; investido: number; saldo: number; variacao: number | null; totalCarteira: number;
   contar: (l: LinhaCalculada) => number;
+  /** Compras e vendas do ativo, da mais antiga para a mais recente: uma linha cada, embaixo do ativo. */
+  lancamentos: (l: LinhaCalculada) => Operacao[];
   aoNovaOp: (l: LinhaCalculada) => void; aoVerOps: (l: LinhaCalculada) => void; aoRemover: (l: LinhaCalculada) => void;
 }) {
   const [ordem, setOrdem] = useState<Ordem>({ coluna: "saldo", desc: true });
@@ -398,23 +407,29 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, con
       <table>
         <thead>
           <tr>
-            {COLUNAS.map((c) => (
-              <th key={c.id} className={c.num ? "num" : undefined} aria-sort={ordem.coluna === c.id ? (ordem.desc ? "descending" : "ascending") : undefined}>
-                <button type="button" onClick={() => setOrdem((o) => ({ coluna: c.id, desc: o.coluna === c.id ? !o.desc : c.num }))}>
-                  {c.rotulo}
-                  <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </button>
-              </th>
-            ))}
+            {COLUNAS.map((c) => {
+              const id = c.id;
+              if (id === "data") return <th key={id}><span className="pf-th">{c.rotulo}</span></th>;
+              return (
+                <th key={id} className={c.num ? "num" : undefined} aria-sort={ordem.coluna === id ? (ordem.desc ? "descending" : "ascending") : undefined}>
+                  <button type="button" onClick={() => setOrdem((o) => ({ coluna: id, desc: o.coluna === id ? !o.desc : c.num }))}>
+                    {c.rotulo}
+                    <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
+                </th>
+              );
+            })}
             <th><span className="sr-only">Ações</span></th>
           </tr>
         </thead>
         <tbody>
           {ordenadas.map((l) => (
-            <tr key={l.id}>
+            <Fragment key={l.id}>
+            <tr className="pf-linha-ativo">
               <td className="pf-ativo">
                 {classe === "tesouro" ? <b>{l.nome}</b> : <><b>{l.ativo}</b><small>{l.nome !== l.ativo ? l.nome : ""}</small></>}
               </td>
+              <td />
               <td className="num">{quantidade(l.quantidade, classe)}</td>
               <td className="num">{reais(l.preco_medio)}</td>
               <td className="num">{l.precoAtual === null ? <span className="pf-sem" title="Sem cotação agora">—</span> : reais(l.precoAtual)}</td>
@@ -429,11 +444,27 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, con
                 <button type="button" onClick={() => aoRemover(l)} aria-label={`Remover ${classe === "tesouro" ? l.nome : l.ativo}`} title="Remover"><Icone d={ICONE.lixo} /></button>
               </td>
             </tr>
+            {lancamentos(l).map((o) => (
+              <tr key={o.id} className={`pf-lanc ${o.tipo}`}>
+                <td className="pf-lanc-tipo">
+                  <span className="sr-only">{classe === "tesouro" ? l.nome : l.ativo}: </span>
+                  <span className={`pf-tag ${o.tipo}`}>{o.tipo === "compra" ? "Compra" : "Venda"}</span>
+                </td>
+                <td className="pf-lanc-data">{dataBR(o.data)}</td>
+                <td className="num">{o.tipo === "venda" ? "−" : ""}{quantidade(o.quantidade, classe)}</td>
+                <td className="num" title={o.tipo === "compra" ? "Preço pago na compra" : "Preço recebido na venda"}>{reais(o.preco)}</td>
+                <td />
+                <td className="num">{o.tipo === "compra" && l.precoAtual !== null && o.preco > 0 ? <Chg v={l.precoAtual / o.preco - 1} /> : null}</td>
+                <td /><td /><td />
+              </tr>
+            ))}
+            </Fragment>
           ))}
         </tbody>
         <tfoot>
           <tr>
             <td>Total</td>
+            <td />
             <td colSpan={2} className="num"><small>investido</small> {reais(investido)}</td>
             <td />
             <td className="num"><Chg v={variacao} /></td>

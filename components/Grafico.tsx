@@ -68,8 +68,10 @@ export function Grafico({ datas, series, tipo, altura, formatoEixo, formatoValor
     }
     if (!barras && topo === undefined) {
       const folga = (max - min) * 0.08 || Math.abs(max) * 0.05 || 1;
+      const semNegativos = min >= 0;
       min -= folga;
       max += folga;
+      if (semNegativos && min < 0) min = 0; // patrimônio não fica negativo: o eixo começa em R$ 0
     }
     const marcas = marcasEixo(min, max, 4);
     const y0 = Math.min(marcas[0], min);

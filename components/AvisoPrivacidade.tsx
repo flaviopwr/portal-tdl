@@ -12,6 +12,12 @@ export function AvisoPrivacidade() {
   return (
     <div className="priv-linha">
       <div className="priv-balao" role="note">
+        <svg className="priv-cadeado" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.2" fill="currentColor" />
+          <path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="12" cy="15" r="1.6" fill="#fff" />
+          <path d="M12 15.6v2.3" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
         <p>Só você vê os seus dados, e no banco de dados a carteira fica guardada sem o seu nome nem o seu e-mail.</p>
         <button type="button" className="priv-x" aria-label="Fechar mensagem" onClick={() => setAberto(false)}>
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>

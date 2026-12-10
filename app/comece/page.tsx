@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BotaoComece } from "@/components/Comece";
+import { IconeRede } from "@/components/IconeRede";
+import { REDES } from "@/lib/redes";
 
 export const metadata: Metadata = {
   title: "Comece aqui",
@@ -53,6 +55,24 @@ export default function Pagina() {
                 Longo prazo, sem especulação e sem produto financeiro para empurrar.
               </p>
               <p className="comece-breve"><b>Em breve:</b> curso básico gratuito, para quem está começando.</p>
+            </div>
+          </div>
+
+          <div className="comece-redes">
+            <div>
+              <div className="eyebrow">Siga o Tio</div>
+              <h2 className="display">O relatório em vídeos curtos</h2>
+              <p>Os grandes números da semana, explicados em menos de um minuto, no Instagram e no YouTube.</p>
+            </div>
+            <div className="comece-redes-links">
+              {REDES.map((r) => (
+                <a key={r.id} className="ghostbtn" href={r.href} target="_blank" rel="me noopener noreferrer">
+                  <IconeRede id={r.id} tamanho={22} />
+                  <span><b>{r.rotulo}</b><small>{r.usuario}</small></span>
+                  <span aria-hidden="true">↗</span>
+                  <span className="sr-only"> (abre em nova aba)</span>
+                </a>
+              ))}
             </div>
           </div>
 

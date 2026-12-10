@@ -4,6 +4,8 @@ import { AvisoPrivacidade } from "@/components/AvisoPrivacidade";
 import { Portfolio, PortfolioEntrar, type Precos } from "@/components/Portfolio";
 import { obterAtivosB3, obterCatalogoTesouro, obterCriptos } from "@/lib/dados";
 import { donoDe, faltaConfigurar, migrarSeNecessario, rpc } from "@/lib/carteira-servidor";
+import type { HistoricoMensal } from "@/lib/fechamento";
+import { ativosDasOperacoes, buscarHistorico } from "@/lib/historico";
 import type { Operacao } from "@/lib/operacoes";
 import { hojeSP, type Foto, type Movimento } from "@/lib/patrimonio";
 import type { Classe } from "@/lib/portfolio";
@@ -13,6 +15,8 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 export const metadata: Metadata = { title: "Portfolio", robots: { index: false } };
 export const dynamic = "force-dynamic";
 export const preferredRegion = "gru1";
+// O histórico que não chega a tempo termina de carregar depois da resposta (after)
+export const maxDuration = 60;
 
 function Cabeca() {
   return (
@@ -40,6 +44,7 @@ type Lido = { operacoes: Record<string, unknown>[]; fotos: Record<string, unknow
 export default async function Pagina() {
   let operacoes: Operacao[] | null = null;
   let historico: { fotos: Foto[]; movimentos: Movimento[] } | null = null;
+  let mensal: HistoricoMensal | null = null;
   let falta: string[] = [];
 
   if (authConfigurada) {
@@ -84,6 +89,8 @@ export default async function Pagina() {
           })),
           movimentos: lido.fluxos.map((m) => ({ data: String(m.data), classe: m.classe as Classe, valor: n(m.valor) })),
         };
+        // Fechamentos mensais dos ativos da carteira (Tesouro Transparente, B3 e Binance)
+        mensal = await buscarHistorico(ativosDasOperacoes(operacoes));
       }
     }
   }
@@ -100,7 +107,7 @@ export default async function Pagina() {
             O Portfolio ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0005_carteira_anonima.sql</code> no Supabase e confira na Vercel as variáveis {falta.filter((f) => f !== "SQL 0005" && f !== "Supabase").join(" e ") || "FOTOS_CHAVE e CARTEIRA_PSEUDONIMO"}.)
           </p>
         ) : (
-          <Portfolio modo={authConfigurada ? "real" : "simulado"} inicial={operacoes} precos={await precosAtuais()} historico={historico} />
+          <Portfolio modo={authConfigurada ? "real" : "simulado"} inicial={operacoes} precos={await precosAtuais()} historico={historico} mensal={mensal} />
         )}
         </AbasPortfolio>
       </div></section>

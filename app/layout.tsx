@@ -13,6 +13,16 @@ import { ModalLogin } from "@/components/ModalLogin";
 import { Rodape } from "@/components/Rodape";
 import { FaixaPrevia, SessaoProvider } from "@/components/Sessao";
 import { Simbolos } from "@/components/Simbolos";
+import { REDES } from "@/lib/redes";
+
+/** Dados estruturados: liga o portal aos perfis oficiais nas buscas. */
+const ORGANIZACAO = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Tio da Lancha",
+  url: "https://tiodalanchaclub.com.br",
+  sameAs: REDES.map((r) => r.href),
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://tiodalanchaclub.com.br"),
@@ -29,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR">
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZACAO) }} />
         <Simbolos />
         <SessaoProvider>
           <Cabecalho />

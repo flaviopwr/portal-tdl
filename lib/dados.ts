@@ -1,7 +1,10 @@
 import { unstable_cache } from "next/cache";
-import { modo, buscarJson, buscarTexto } from "./fontes/rede";
+import { unzipSync } from "fflate";
+import { ultimoDiaUtil } from "./fechamento";
+import { modo, buscarBytes, buscarJson, buscarTexto } from "./fontes/rede";
 import {
-  catalogoTesouro, lerBrapiLista, lerBrapiPagina, lerCarteiraB3, lerCoinGecko, lerCoinGeckoMercado, lerCsvTesouro, lerPtax, lerHgFinance, lerRss, montarRankings, selecionarPrincipais,
+  catalogoTesouro, lerBrapiLista, lerBrapiPagina, lerCarteiraB3, lerCoinGecko, lerCoinGeckoMercado, lerCotahist, lerCsvTesouro, lerKlinesBinance, lerPtax, lerHgFinance, lerRss,
+  mensaisTesouro, montarRankings, selecionarPrincipais,
   type AtivoB3, type CriptoTop, type TituloCatalogo,
 } from "./fontes/leitores";
 import { CRIPTOS } from "./portfolio";
@@ -23,6 +26,7 @@ export const CACHE = {
   cripto: 600, // CoinGecko sem chave: poucas chamadas por minuto
   criptoTop: 600,
   ptax: 21600, // dólar PTAX de datas passadas não muda; o de hoje sai às 13h
+  criptoHistorico: 43200, // fechamentos diários da Binance: o passado não muda
 };
 
 const agora = () => new Date().toISOString();
@@ -215,6 +219,121 @@ export async function obterPtax(data: string): Promise<{ data: string; dolar: nu
   } catch (e) {
     registrar("dólar PTAX", e);
     return null;
+  }
+}
+
+/* ---------- Histórico mensal do Portfolio (fontes grátis) ---------- */
+
+/** Anos de histórico guardados (o maior período do gráfico é 10 anos). */
+export const ANOS_HISTORICO = 11;
+
+/** Meses entre `mes` (AAAA-MM) e o mês atual. */
+function mesesAtras(mes: string, agora = new Date()): number {
+  const [a, m] = mes.split("-").map(Number);
+  return (agora.getUTCFullYear() - a) * 12 + (agora.getUTCMonth() + 1 - m);
+}
+
+/** Tesouro: preço de resgate de cada título no último dia útil de cada mês, e o calendário de fins de mês. */
+const tesouroMensal = unstable_cache(
+  async () => {
+    const texto = await buscarTexto(CSV_TESOURO, { revalidar: false, timeoutMs: 30000, charset: "latin1", fixture: "tesouro.csv" });
+    return mensaisTesouro(texto, `${new Date().getUTCFullYear() - ANOS_HISTORICO}-01-01`);
+  },
+  ["tesouro-mensal-v1"],
+  { revalidate: CACHE.tesouro, tags: ["tesouro"] },
+);
+
+export async function obterTesouroMensal(): Promise<{ precos: Record<string, Record<string, number>>; fimDeMes: Record<string, string> } | null> {
+  if (modo === "exemplo") return null;
+  try {
+    return await tesouroMensal();
+  } catch (e) {
+    registrar("Tesouro mensal", e);
+    return null;
+  }
+}
+
+/**
+ * B3: fechamento de todos os códigos à vista no último pregão do mês, pela série histórica mensal oficial
+ * (COTAHIST_M). A B3 publica só os últimos 12 meses; cada mês lido fica guardado sem prazo (o passado não muda).
+ */
+const b3Mes = unstable_cache(
+  async (mes: string): Promise<{ data: string | null; fechamentos: Record<string, number> }> => {
+    const url = `https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_M${mes.slice(5, 7)}${mes.slice(0, 4)}.ZIP`;
+    try {
+      const arquivos = unzipSync(await buscarBytes(url, { timeoutMs: 45000 }));
+      const txt = Object.values(arquivos)[0];
+      if (!txt?.length) throw new Error("B3: arquivo vazio");
+      const lido = lerCotahist(txt);
+      if (!Object.keys(lido.fechamentos).length) throw new Error("B3: nenhuma cotação no arquivo");
+      return lido;
+    } catch (e) {
+      // Fora da janela de 12 meses o arquivo não existe mais: guarda vazio para não tentar a cada visita
+      if (mesesAtras(mes) > 13) return { data: null, fechamentos: {} };
+      throw e;
+    }
+  },
+  ["b3-cotahist-mes-v1"],
+  { revalidate: false, tags: ["b3-historico"] },
+);
+
+export async function obterB3Mes(mes: string): Promise<{ data: string | null; fechamentos: Record<string, number> } | null> {
+  if (modo === "exemplo" || !/^\d{4}-\d{2}$/.test(mes)) return null;
+  try {
+    return await b3Mes(mes);
+  } catch (e) {
+    registrar(`B3 ${mes}`, e);
+    return null;
+  }
+}
+
+/** Fechamentos diários de um par da Binance desde `desde` (AAAA-MM-DD). Nulo se o par não existir. */
+async function klinesBinance(par: string, desde: string): Promise<Map<string, number> | null> {
+  const out = new Map<string, number>();
+  let inicio = Date.parse(`${desde}T00:00:00Z`);
+  for (let pagina = 0; pagina < 6 && inicio < Date.now(); pagina++) {
+    const url = `https://data-api.binance.vision/api/v3/klines?symbol=${par}&interval=1d&startTime=${inicio}&limit=1000`;
+    let json: unknown;
+    try {
+      json = await buscarJson(url, { revalidar: CACHE.criptoHistorico, tags: ["cripto-historico"], fixture: "binance-klines.json", timeoutMs: 10000 });
+    } catch (e) {
+      if (pagina === 0 && /respondeu 400/.test(String(e))) return null; // par inexistente
+      throw e;
+    }
+    const lote = lerKlinesBinance(json);
+    for (const [d, p] of lote) out.set(d, p);
+    if (lote.size < 1000) break;
+    inicio = Date.parse(`${[...lote.keys()].at(-1)}T00:00:00Z`) + 864e5;
+  }
+  return out;
+}
+
+/**
+ * Cripto: preço em reais no último dia útil de cada mês (fechamento diário da Binance, em UTC).
+ * Usa o par em reais (BTCBRL); sem ele, ou antes de ele existir, o par em dólar (USDT) convertido pelo USDTBRL.
+ */
+export async function obterCriptoMensal(simbolo: string, meses: string[], fimDeMes: Record<string, string>): Promise<Record<string, number>> {
+  if (modo === "exemplo" || !meses.length || !/^[A-Z0-9]{2,10}$/.test(simbolo)) return {};
+  const desde = `${meses[0]}-01`;
+  try {
+    const diario = simbolo === "USDT" ? ((await klinesBinance("USDTBRL", desde)) ?? new Map()) : ((await klinesBinance(`${simbolo}BRL`, desde)) ?? new Map<string, number>());
+    const primeiro = [...diario.keys()].sort()[0];
+    if (simbolo !== "USDT" && (!primeiro || primeiro > ultimoDiaUtil(meses[0], fimDeMes))) {
+      const [usdt, dolar] = await Promise.all([klinesBinance(`${simbolo}USDT`, desde), klinesBinance("USDTBRL", desde)]);
+      if (usdt && dolar) for (const [d, p] of usdt) if (!diario.has(d) && dolar.has(d)) diario.set(d, p * dolar.get(d)!);
+    }
+    const out: Record<string, number> = {};
+    for (const mes of meses) {
+      let t = Date.parse(`${ultimoDiaUtil(mes, fimDeMes)}T00:00:00Z`);
+      for (let volta = 0; volta < 4; volta++, t -= 864e5) {
+        const p = diario.get(new Date(t).toISOString().slice(0, 10));
+        if (p) { out[mes] = p; break; }
+      }
+    }
+    return out;
+  } catch (e) {
+    registrar(`cripto histórico ${simbolo}`, e);
+    return {};
   }
 }
 

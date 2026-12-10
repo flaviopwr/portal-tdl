@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { BotaoLogin } from "./Sessao";
+import { REDES } from "@/lib/redes";
+import { IconeRede } from "./IconeRede";
 
 export function Rodape() {
   return (
@@ -18,8 +20,19 @@ export function Rodape() {
         <nav aria-label="Mapa do portal">
           <div><span className="h">Notícias</span><Link href="/noticias">Brasil</Link><Link href="/noticias">Renda fixa</Link><Link href="/noticias">Câmbio</Link></div>
           <div><span className="h">Mercado</span><Link href="/mercado">Cotações</Link><Link href="/mercado">Tesouro Direto</Link><Link href="/mercado">Altas e baixas</Link></div>
-          <div><span className="h">Estratégia</span><Link href="/estrategia">Relatório semanal</Link><Link href="/busca">Buscar no acervo</Link><Link href="/calculadoras">Calculadoras</Link><Link href="/portfolio">Portfolio</Link></div>
+          <div><span className="h">Estratégia</span><Link href="/estrategia">Relatório semanal</Link><Link href="/busca">Buscar no acervo</Link><Link href="/portfolio">Portfolio</Link></div>
+          <div><span className="h">Ferramentas</span><Link href="/diario-de-bordo">Diário de bordo</Link><Link href="/gerador-de-cenarios">Gerador de cenários</Link><Link href="/calculadoras">Calculadoras</Link></div>
           <div><span className="h">Conta</span><BotaoLogin aba="entrar">Entrar</BotaoLogin><BotaoLogin aba="criar">Criar conta grátis</BotaoLogin></div>
+          <div>
+            <span className="h">Redes</span>
+            {REDES.map((r) => (
+              <a key={r.id} className="rede" href={r.href} target="_blank" rel="me noopener noreferrer">
+                <IconeRede id={r.id} />
+                <span>{r.usuario}</span>
+                <span className="sr-only"> no {r.rotulo} (abre em nova aba)</span>
+              </a>
+            ))}
+          </div>
         </nav>
       </div>
       <div className="legal"><div className="wrap">

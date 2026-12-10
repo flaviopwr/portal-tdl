@@ -37,3 +37,13 @@ export async function buscarTexto(url: string, o: Opcoes & { charset?: string })
   if (o.charset) return new TextDecoder(o.charset).decode(await r.arrayBuffer());
   return r.text();
 }
+
+/** Arquivo binário (ex.: .zip da B3). Sem cache de fetch: arquivos grandes passam do limite de 2 MB. */
+export async function buscarBytes(url: string, o: Omit<Opcoes, "fixture"> & { fixture?: string }): Promise<Uint8Array> {
+  if (modo === "fixtures") {
+    if (!o.fixture) throw new Error("sem fixture");
+    return new Uint8Array(await readFile(path.join(process.cwd(), "fixtures", o.fixture)));
+  }
+  const r = await buscar(url, { ...o, revalidar: false, fixture: o.fixture ?? "" });
+  return new Uint8Array(await r.arrayBuffer());
+}

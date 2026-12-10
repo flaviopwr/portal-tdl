@@ -6,6 +6,8 @@
  */
 import { ativoExiste, donoDe, faltaConfigurar, precoMercado, rpc } from "@/lib/carteira-servidor";
 import { obterPtax } from "@/lib/dados";
+import type { HistoricoMensal } from "@/lib/fechamento";
+import { buscarHistorico } from "@/lib/historico";
 import { precoCripto, validarOperacao, type FormOperacao, type Operacao } from "@/lib/operacoes";
 import { hojeSP, type Foto } from "@/lib/patrimonio";
 import { CLASSES, type Classe } from "@/lib/portfolio";
@@ -101,4 +103,16 @@ export async function gravarFotoHoje(foto: Foto): Promise<Resposta> {
     },
   });
   return erro ? { ok: false, erro } : { ok: true, dados: undefined };
+}
+
+/**
+ * Fechamentos mensais de um ativo a partir de um mês (AAAA-MM), para o gráfico depois de uma compra com data passada.
+ * São dados de mercado públicos; pede login só para o portal não virar uma fonte aberta de consultas.
+ */
+export async function historicoDoAtivo(classe: Classe, ativo: string, desde: string): Promise<HistoricoMensal | null> {
+  if (!(await donoLogado())) return null;
+  if (!CLASSES_OK.has(classe) || typeof desde !== "string" || !/^\d{4}-\d{2}$/.test(desde)) return null;
+  const nome = classe === "tesouro" ? String(ativo ?? "").trim() : String(ativo ?? "").trim().toUpperCase();
+  if (!nome || !(await ativoExiste(classe, nome))) return null;
+  return buscarHistorico([{ classe, ativo: nome, desde }], hojeSP(), 8000);
 }

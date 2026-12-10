@@ -356,3 +356,90 @@ export function lerRss(xml: string, fonte: string, opcoes: { categorias?: string
   if (lidas.length === 0) throw new Error(`RSS ${fonte}: nenhum item de mercado`);
   return lidas;
 }
+
+/* ---------------- Histórico mensal do Portfolio ---------------- */
+
+/**
+ * Tesouro Transparente (mesmo CSV): preço de resgate (PU de venda) de cada título no último dia útil de cada mês,
+ * desde `desde` (AAAA-MM-DD). As datas do arquivo servem de calendário: o último dia útil de cada mês é a maior
+ * data-base daquele mês.
+ */
+export function mensaisTesouro(texto: string, desde: string): { precos: Record<string, Record<string, number>>; fimDeMes: Record<string, string> } {
+  const linhas = texto.replace(/^﻿/, "").split(/\r?\n/);
+  const cab = (linhas[0] ?? "").split(";").map(normalizar);
+  const col = (...nomes: string[]) => cab.findIndex((h) => nomes.some((n) => h === n || h.startsWith(n)));
+  const iTipo = col("tipo titulo");
+  const iVenc = col("data vencimento");
+  const iBase = col("data base");
+  const iPuVenda = col("pu venda manha", "pu venda");
+  const iPuBase = col("pu base manha", "pu base");
+  if ([iTipo, iVenc, iBase].some((i) => i < 0) || (iPuVenda < 0 && iPuBase < 0)) throw new Error("Tesouro: cabeçalho do CSV não reconhecido");
+  const fimDeMes: Record<string, string> = {};
+  const ultimo = new Map<string, { data: string; pu: number }>(); // "id\tmês" → maior data do mês
+  for (let k = 1; k < linhas.length; k++) {
+    const c = linhas[k]?.split(";");
+    if (!c || c.length < 3) continue;
+    const base = isoDeBR(c[iBase] ?? "");
+    const venc = isoDeBR(c[iVenc] ?? "");
+    if (!base || !venc || base < desde) continue;
+    const mes = base.slice(0, 7);
+    if (!fimDeMes[mes] || base > fimDeMes[mes]) fimDeMes[mes] = base;
+    const puV = iPuVenda >= 0 ? numeroBR(c[iPuVenda] ?? "") : NaN;
+    const pu = Number.isFinite(puV) && puV > 0 ? puV : iPuBase >= 0 ? numeroBR(c[iPuBase] ?? "") : NaN;
+    if (!Number.isFinite(pu) || pu <= 0) continue;
+    const chave = `${(c[iTipo] ?? "").trim()}|${venc}\t${mes}`;
+    const atual = ultimo.get(chave);
+    if (!atual || base > atual.data) ultimo.set(chave, { data: base, pu });
+  }
+  const precos: Record<string, Record<string, number>> = {};
+  for (const [chave, v] of ultimo) {
+    const [id, mes] = chave.split("\t");
+    (precos[id] ??= {})[mes] = v.pu;
+  }
+  return { precos, fimDeMes };
+}
+
+const ascii = (b: Uint8Array, ini: number, n: number) => String.fromCharCode(...b.subarray(ini, ini + n));
+
+/**
+ * Série histórica da B3 (COTAHIST, layout de posições fixas): fechamento (PREULT ÷ FATCOT) de cada código
+ * do mercado à vista (TPMERC 010: ações, units, ETFs, FIIs, BDRs) no último pregão em que negociou dentro do arquivo.
+ * Também devolve a data do último pregão do arquivo.
+ */
+export function lerCotahist(b: Uint8Array): { data: string | null; fechamentos: Record<string, number> } {
+  const vistos = new Map<string, { data: string; preco: number }>();
+  let maior = "";
+  for (let ini = 0; ini < b.length; ) {
+    let fim = b.indexOf(10, ini);
+    if (fim < 0) fim = b.length;
+    // "01" (registro de cotação) e TPMERC "010" (à vista)
+    if (fim - ini >= 245 && b[ini] === 48 && b[ini + 1] === 49 && b[ini + 24] === 48 && b[ini + 25] === 49 && b[ini + 26] === 48) {
+      const d = ascii(b, ini + 2, 8);
+      const data = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+      const ticker = ascii(b, ini + 12, 12).trim();
+      const fator = Number(ascii(b, ini + 210, 7)) || 1;
+      const preco = Number(ascii(b, ini + 108, 13)) / 100 / fator;
+      if (/^[A-Z0-9]{4,7}$/.test(ticker) && Number.isFinite(preco) && preco > 0) {
+        const antes = vistos.get(ticker);
+        if (!antes || data >= antes.data) vistos.set(ticker, { data, preco });
+        if (data > maior) maior = data;
+      }
+    }
+    ini = fim + 1;
+  }
+  const fechamentos: Record<string, number> = {};
+  for (const [t, v] of vistos) fechamentos[t] = v.preco;
+  return { data: maior || null, fechamentos };
+}
+
+/** Binance, GET /api/v3/klines (interval=1d): dia (UTC, AAAA-MM-DD) → preço de fechamento. */
+export function lerKlinesBinance(json: unknown): Map<string, number> {
+  if (!Array.isArray(json)) throw new Error("Binance: resposta inesperada");
+  const out = new Map<string, number>();
+  for (const k of json) {
+    if (!Array.isArray(k) || typeof k[0] !== "number") continue;
+    const fechamento = Number(k[4]);
+    if (Number.isFinite(fechamento) && fechamento > 0) out.set(new Date(k[0]).toISOString().slice(0, 10), fechamento);
+  }
+  return out;
+}
