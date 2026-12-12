@@ -80,6 +80,11 @@ export default async function Estrategia({ searchParams }: Props) {
 
   const r = relatorios[0];
   const rel = await listarRelatorios();
+  // Prévia para quem não entrou: data e semana do PDF mais recente da pasta (atualiza sozinha toda sexta)
+  const ultimo = rel.itens[0];
+  const previa = ultimo
+    ? { id: ultimo.id, tipo: r.tipo, data: ultimo.data, titulo: `Relatório Semanal de Mercados · ${semanaDe(ultimo.data).replace(/^Semana/, "semana")} de ${ultimo.data.slice(0, 4)}` }
+    : r;
   return (
     <>
       <section className="page-head"><div className="wrap">
@@ -91,7 +96,7 @@ export default async function Estrategia({ searchParams }: Props) {
         <ConteudoMembros
           previa={
             <div className="list" style={{ marginTop: 18 }}>
-              {[r].map((d) => (
+              {[previa].map((d) => (
                 <article className="item" key={d.id}>
                   <div className="meta"><span className="tag">{d.tipo}</span><span>{dataBR(d.data)}</span></div>
                   <h3>{d.titulo}</h3>

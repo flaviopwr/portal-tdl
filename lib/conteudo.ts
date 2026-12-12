@@ -6,24 +6,24 @@ import type { Documento } from "./tipos";
  */
 export const relatorios: Documento[] = [
   {
-    id: "relatorio-2026-11-27",
+    id: "relatorio-2026-12-11",
     tipo: "Relatório semanal",
-    data: "2026-11-27",
-    titulo: "Relatório Semanal de Mercados · semana de 23 a 27 de novembro de 2026",
+    data: "2026-12-11",
+    titulo: "Relatório Semanal de Mercados · semana de 7 a 11 de dezembro de 2026",
     resumo:
-      "Ibovespa +6,13%, Nasdaq +6,68%, Dow Jones +5,46%, dólar −7,26% e Bitcoin −2,12% na semana. Trabuco na Fazenda, Tesouro de volta ao nível pré-eleição e os próximos passos do Copom.",
+      "Ibovespa −3,00%, Nasdaq −2,48%, Dow Jones −3,48%, dólar +0,88% e Bitcoin +1,01% na semana. Fed sobe os juros para 4,00%–4,25%, pacote fiscal desidratado pesa na bolsa e Copom mantém a Selic em 13,75%.",
   },
 ];
 
 export const destaquesSemana = [
-  { nome: "Ibovespa", variacao: 6.13 },
-  { nome: "Nasdaq", variacao: 6.68 },
-  { nome: "Dow Jones", variacao: 5.46 },
-  { nome: "Dólar", variacao: -7.26 },
-  { nome: "Bitcoin", variacao: -2.12 },
+  { nome: "Ibovespa", variacao: -3.0 },
+  { nome: "Nasdaq", variacao: -2.48 },
+  { nome: "Dow Jones", variacao: -3.48 },
+  { nome: "Dólar", variacao: 0.88 },
+  { nome: "Bitcoin", variacao: 1.01 },
 ];
 
-export const proximaEdicao = "2026-12-04";
+export const proximaEdicao = "2026-12-18";
 
 export const analises: Documento[] = [
   {
@@ -45,5 +45,5 @@ export const analises: Documento[] = [
 
 export const indicadores = [
   { nome: "Selic", valor: "13,75%" },
-  { nome: "Próximo Copom", valor: "09/12" },
+  { nome: "Próximo Copom", valor: "27/01" },
 ];

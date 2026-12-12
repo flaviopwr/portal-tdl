@@ -96,8 +96,8 @@ test("CoinGecko: top 10 por valor de mercado, com variação do dia", () => {
 
 test("Relatórios: só PDFs Relatorio_Semanal, do mais novo para o mais velho", () => {
   const l = lerListaDrive(JSON.parse(fx("drive-relatorios.json")));
-  assert.deepEqual(l.map((r) => r.data), ["2026-11-27", "2026-11-20", "2026-11-13"]);
-  assert.equal(l[0].tamanho, 2655651);
+  assert.deepEqual(l.map((r) => r.data), ["2026-12-11", "2026-12-04", "2026-11-27", "2026-11-20", "2026-11-13"]);
+  assert.equal(l[0].tamanho, 1602876);
 });
 
 test("Relatórios: token da Vercel trocado no Google (STS) e acesso só leitura do Drive", async () => {
