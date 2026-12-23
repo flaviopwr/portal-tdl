@@ -157,6 +157,14 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 .foot .legal{border-top:1px solid var(--rule)}
 .foot .legal .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-block:18px 22px;font-size:13px;color:var(--fog)}
 .foot .legal a{color:#D8DEE8;text-decoration:none;margin-left:20px}
+.foot .credito{border-top:1px solid var(--rule)}
+.foot .credito .wrap{display:flex;justify-content:center;padding-block:14px 18px}
+/* Crédito PWR Insights: fundo escuro usa o logo claro; fundo claro usa o logo original numa etiqueta branca */
+.credito-pwr{display:inline-flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.3px}
+.credito-pwr img{display:block;height:20px;width:auto}
+.credito-pwr.escuro{color:var(--fog)}
+.credito-pwr.claro{color:var(--muted)}
+.credito-pwr.claro img{box-sizing:content-box;padding:4px 10px;border-radius:6px;background:#fff;box-shadow:0 0 0 1px var(--line)}
 @media(max-width:600px){.foot .id{flex-direction:column;text-align:center}.foot .id>div>div{justify-content:center}.foot .id p{margin-inline:auto}.foot nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px;width:100%}.foot .legal .wrap{flex-direction:column;text-align:center}.foot .legal a{margin:0 10px}}
 
 /* popup de login */

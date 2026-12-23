@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BotaoLogin } from "./Sessao";
 import { REDES } from "@/lib/redes";
+import { CreditoPWR } from "./CreditoPWR";
 import { IconeRede } from "./IconeRede";
 
 export function Rodape() {
@@ -39,6 +40,10 @@ export function Rodape() {
         <span>© {new Date().getFullYear()} Tio da Lancha. Todos os direitos reservados.</span>
         <span>Conteúdo educacional. Não é recomendação de investimento.</span>
         <span><Link href="/privacidade">Política de privacidade</Link><Link href="/termos">Termos de uso</Link></span>
+      </div></div>
+      <div className="credito"><div className="wrap">
+        {/* Rodapé marinho = fundo escuro: logo claro */}
+        <CreditoPWR fundo="escuro" />
       </div></div>
     </footer>
   );
