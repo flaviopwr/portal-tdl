@@ -3,19 +3,21 @@ import { CartaoRanking, CartaoTesouro, LinhaOrigem } from "@/components/Blocos";
 import { indicadores } from "@/lib/conteudo";
 import { obterRankings, obterTesouro, obterTicker } from "@/lib/dados";
 import { pct, sentido, seta } from "@/lib/formatos";
+import { resumoSemanal } from "@/lib/relatorios";
 
 export const metadata: Metadata = { title: "Mercado" };
 export const revalidate = 900;
 export const preferredRegion = "gru1";
 
 export default async function Mercado() {
-  const [ticker, tesouro, rankings] = await Promise.all([obterTicker(), obterTesouro(), obterRankings()]);
+  const [ticker, tesouro, rankings, resumo] = await Promise.all([obterTicker(), obterTesouro(), obterRankings(), resumoSemanal()]);
   const ibov = ticker.itens.find((t) => t.nome === "Ibovespa");
   const dolar = ticker.itens.find((t) => t.nome === "Dólar");
   const stats = [
     ibov && { k: "Ibovespa no dia", v: ibov.variacao !== null ? `${ibov.variacao >= 0 ? "+" : "−"}${pct(ibov.variacao)}` : ibov.valor },
     dolar && { k: "Dólar", v: dolar.valor },
-    ...indicadores.map((i) => ({ k: i.nome, v: i.valor })),
+    // Selic e próximo Copom vêm do resumo que a rotina de sexta salva no Drive; sem ele, de lib/conteudo.ts
+    ...indicadores.map((i) => ({ k: i.nome, v: resumo?.indicadores.find((x) => x.nome === i.nome)?.valor ?? i.valor })),
   ].filter(Boolean) as { k: string; v: string }[];
 
   return (

@@ -147,19 +147,114 @@ async function subpastasDrive(pais: string[]): Promise<Pasta[]> {
   return (((await driveLista(q, "id,name", 200)) as { files?: { id?: string; name?: string }[] }).files ?? []).map((f) => ({ id: String(f.id ?? ""), nome: String(f.name ?? "") }));
 }
 
-async function listarAgora(): Promise<Relatorio[]> {
-  if (modo === "fixtures") return lerListaDrive(JSON.parse(await readFile(path.join(process.cwd(), "fixtures", "drive-relatorios.json"), "utf8")));
-  const pais = (await pastasDosRelatorios(pasta(), subpastasDrive)).map((id) => `'${id}' in parents`).join(" or ");
-  return lerListaDrive(await driveLista(`(${pais}) and trashed = false and mimeType = 'application/pdf' and name contains 'Relatorio_Semanal_'`, "id,name,mimeType,size,trashed", 300));
+export type ArquivoResumo = { id: string; nome: string; data: string };
+
+/** Lê a resposta do Drive: arquivos "Resumo_Semanal_AAAA-MM-DD.json", do mais novo para o mais velho. */
+export function lerListaResumos(json: unknown): ArquivoResumo[] {
+  const arquivos = (json as { files?: unknown })?.files;
+  if (!Array.isArray(arquivos)) throw new Error("Drive: resposta inesperada");
+  const lista: ArquivoResumo[] = [];
+  for (const f of arquivos as Record<string, unknown>[]) {
+    const nome = String(f?.name ?? "");
+    const m = /^Resumo_Semanal_(\d{4}-\d{2}-\d{2})\.json$/.exec(nome);
+    if (!m || typeof f.id !== "string" || !ID_RELATORIO.test(f.id) || f.trashed === true) continue;
+    lista.push({ id: f.id, nome, data: m[1] });
+  }
+  return lista.sort((a, b) => b.data.localeCompare(a.data));
 }
 
-const listarComCache = unstable_cache(listarAgora, ["relatorios-semanais-v3"], { revalidate: 600, tags: ["relatorios"] });
+/**
+ * Uma consulta só ao Drive traz os PDFs e os Resumo_Semanal_<data>.json, que a rotina de sexta salva ao lado de cada PDF.
+ */
+async function arquivosAgora(): Promise<{ relatorios: Relatorio[]; resumos: ArquivoResumo[] }> {
+  let json: unknown;
+  if (modo === "fixtures") json = JSON.parse(await readFile(path.join(process.cwd(), "fixtures", "drive-relatorios.json"), "utf8"));
+  else {
+    const pais = (await pastasDosRelatorios(pasta(), subpastasDrive)).map((id) => `'${id}' in parents`).join(" or ");
+    json = await driveLista(`(${pais}) and trashed = false and (name contains 'Relatorio_Semanal_' or name contains 'Resumo_Semanal_')`, "id,name,mimeType,size,trashed", 400);
+  }
+  return { relatorios: lerListaDrive(json), resumos: lerListaResumos(json) };
+}
+
+const arquivosComCache = unstable_cache(arquivosAgora, ["drive-relatorios-v4"], { revalidate: 600, tags: ["relatorios"] });
+
+export type ResumoSemanal = {
+  edicao: number | null;
+  data: string;
+  titulo: string;
+  resumo: string;
+  destaques: { nome: string; variacao: number }[];
+  proximaEdicao: string | null;
+  indicadores: { nome: string; valor: string }[];
+};
+
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const texto = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() && v.length <= max ? v.trim() : null);
+
+/** Confere o Resumo_Semanal (versão 1, gerado pelo portal.py da rotina). Qualquer campo essencial fora do formato: null. */
+export function lerResumoSemanal(json: unknown): ResumoSemanal | null {
+  if (!json || typeof json !== "object") return null;
+  const j = json as Record<string, unknown>;
+  if (j.versao !== 1) return null;
+  const data = typeof j.data === "string" && DATA_ISO.test(j.data) ? j.data : null;
+  const resumo = texto(j.resumo, 600);
+  const destaques = (Array.isArray(j.destaques) ? j.destaques : []).flatMap((d: { nome?: unknown; variacao?: unknown }) => {
+    const nome = texto(d?.nome, 30);
+    return nome && typeof d?.variacao === "number" && Number.isFinite(d.variacao) && Math.abs(d.variacao) < 1000 ? [{ nome, variacao: d.variacao }] : [];
+  }).slice(0, 8);
+  if (!data || !resumo || !destaques.length) return null;
+  const indicadores = (Array.isArray(j.indicadores) ? j.indicadores : []).flatMap((i: { nome?: unknown; valor?: unknown }) => {
+    const nome = texto(i?.nome, 30);
+    const valor = texto(i?.valor, 30);
+    return nome && valor ? [{ nome, valor }] : [];
+  }).slice(0, 6);
+  return {
+    edicao: Number.isInteger(j.edicao) ? (j.edicao as number) : null,
+    data,
+    titulo: texto(j.titulo, 200) ?? "",
+    resumo,
+    destaques,
+    proximaEdicao: typeof j.proxima_edicao === "string" && DATA_ISO.test(j.proxima_edicao) ? j.proxima_edicao : null,
+    indicadores,
+  };
+}
+
+async function baixarResumoAgora(id: string, nome: string): Promise<ResumoSemanal | null> {
+  if (modo === "fixtures") return lerResumoSemanal(JSON.parse(await readFile(path.join(process.cwd(), "fixtures", path.basename(nome)), "utf8")));
+  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, {
+    headers: { Authorization: `Bearer ${await tokenDrive()}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`Drive respondeu ${r.status} ao baixar ${nome}`);
+  const corpo = await r.text();
+  if (corpo.length > 20_000) throw new Error(`${nome} maior que o esperado`);
+  return lerResumoSemanal(JSON.parse(corpo));
+}
+
+const baixarResumoComCache = unstable_cache(baixarResumoAgora, ["resumo-semanal-v1"], { revalidate: 3600, tags: ["relatorios"] });
+
+/** Resumo da edição mais recente salvo pela rotina; null se não houver arquivo válido ou o Drive estiver fora. */
+export async function resumoSemanal(): Promise<ResumoSemanal | null> {
+  if (!relatoriosConfigurados()) return null;
+  try {
+    const { resumos } = await arquivosComCache();
+    for (const a of resumos.slice(0, 3)) {
+      const r = await baixarResumoComCache(a.id, a.nome);
+      if (r && r.data === a.data) return r;
+    }
+    return null;
+  } catch (e) {
+    console.error(`[resumo-semanal] ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
 
 /** Relatórios da pasta, do mais novo para o mais velho. Vazio se não estiver configurado ou o Drive estiver fora. */
 export async function listarRelatorios(): Promise<{ itens: Relatorio[]; configurado: boolean; erro: boolean }> {
   if (!relatoriosConfigurados()) return { itens: [], configurado: false, erro: false };
   try {
-    return { itens: await listarComCache(), configurado: true, erro: false };
+    return { itens: (await arquivosComCache()).relatorios, configurado: true, erro: false };
   } catch (e) {
     console.error(`[relatorios] ${e instanceof Error ? e.message : String(e)}`);
     return { itens: [], configurado: true, erro: true };

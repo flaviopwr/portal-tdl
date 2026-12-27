@@ -1,0 +1,20 @@
+{
+ "versao": 1,
+ "edicao": 5,
+ "data": "2026-12-25",
+ "titulo": "Relatório Semanal de Mercados · semana de 21 a 25 de dezembro de 2026",
+ "resumo": "Ibovespa +1,17%, Nasdaq +1,20%, Dow Jones +1,95%, dólar −0,51% e Bitcoin +5,99% na semana. Chips caem com nova lei de exportação e rebaixamento da Nvidia, mas trégua EUA-China é prorrogada; Trabuco anuncia a equipe da Fazenda e o Focus eleva o IPCA de 2027 para 5,38%.",
+ "destaques": [
+  { "nome": "Ibovespa", "variacao": 1.17 },
+  { "nome": "Nasdaq", "variacao": 1.2 },
+  { "nome": "Dow Jones", "variacao": 1.95 },
+  { "nome": "Dólar", "variacao": -0.51 },
+  { "nome": "Bitcoin", "variacao": 5.99 }
+ ],
+ "proxima_edicao": "2027-01-01",
+ "indicadores": [
+  { "nome": "Selic", "valor": "13,75%" },
+  { "nome": "Próximo Copom", "valor": "27/01" }
+ ],
+ "gerado_em": "2026-12-26T00:50:05+00:00"
+}

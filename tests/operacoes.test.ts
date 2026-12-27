@@ -7,7 +7,7 @@ import {
   type FormOperacao, type Operacao,
 } from "../lib/operacoes";
 import { lerCoinGeckoMercado, lerPtax } from "../lib/fontes/leitores";
-import { idAtualDoAntigo, lerListaDrive, pastasDosRelatorios, trocarTokenVercel, type Pasta } from "../lib/relatorios";
+import { idAtualDoAntigo, lerListaDrive, lerListaResumos, lerResumoSemanal, pastasDosRelatorios, trocarTokenVercel, type Pasta } from "../lib/relatorios";
 import { donoDe } from "../lib/carteira-servidor";
 
 const fx = (n: string) => readFileSync(new URL(`../fixtures/${n}`, import.meta.url), "utf8");
@@ -96,8 +96,8 @@ test("CoinGecko: top 10 por valor de mercado, com variação do dia", () => {
 
 test("Relatórios: só PDFs Relatorio_Semanal, do mais novo para o mais velho", () => {
   const l = lerListaDrive(JSON.parse(fx("drive-relatorios.json")));
-  assert.deepEqual(l.map((r) => r.data), ["2026-12-11", "2026-12-04", "2026-11-27", "2026-11-20", "2026-11-13"]);
-  assert.equal(l[0].tamanho, 1602876);
+  assert.deepEqual(l.map((r) => r.data), ["2026-12-25", "2026-12-18", "2026-12-11", "2026-12-04", "2026-11-27", "2026-11-20", "2026-11-13"]);
+  assert.equal(l[0].tamanho, 1324531);
 });
 
 test("Relatórios: acha os PDFs em Reports/<ano> com a raiz Reports_TDL e com a pasta Reports", async () => {
@@ -118,8 +118,30 @@ test("Relatórios: acha os PDFs em Reports/<ano> com a raiz Reports_TDL e com a 
 test("Relatórios: link antigo (id da flaviopwr) vai para a cópia da mesma edição", () => {
   const itens = lerListaDrive(JSON.parse(fx("drive-relatorios.json")));
   assert.equal(idAtualDoAntigo("19ILeqDACasOZNPuyMH1V0SaqEBjNvci4", itens), "fixtureRelatorio20261211ee");
-  assert.equal(idAtualDoAntigo("1w9RBrhgUIflzdXNKsN5mDzyHelOcoGFS", itens), null); // 25/12 não está na fixture
+  assert.equal(idAtualDoAntigo("1w9RBrhgUIflzdXNKsN5mDzyHelOcoGFS", itens), "fixtureRelatorio20261225gg");
   assert.equal(idAtualDoAntigo("fixtureRelatorio20261211ee", itens), null);
+});
+
+test("Resumo semanal: lista os Resumo_Semanal da pasta, do mais novo para o mais velho", () => {
+  const l = lerListaResumos(JSON.parse(fx("drive-relatorios.json")));
+  assert.deepEqual(l.map((r) => r.data), ["2026-12-25", "2026-12-18"]);
+  assert.equal(l[0].nome, "Resumo_Semanal_2026-12-25.json");
+});
+
+test("Resumo semanal: lê o arquivo real da Edição #5 e recusa arquivo fora do formato", () => {
+  const ok = JSON.parse(fx("Resumo_Semanal_2026-12-25.json"));
+  const r = lerResumoSemanal(ok);
+  assert.ok(r);
+  assert.equal(r.data, "2026-12-25");
+  assert.equal(r.edicao, 5);
+  assert.deepEqual(r.destaques.map((d) => [d.nome, d.variacao]), [["Ibovespa", 1.17], ["Nasdaq", 1.2], ["Dow Jones", 1.95], ["Dólar", -0.51], ["Bitcoin", 5.99]]);
+  assert.deepEqual(r.indicadores, [{ nome: "Selic", valor: "13,75%" }, { nome: "Próximo Copom", valor: "27/01" }]);
+  assert.equal(r.proximaEdicao, "2027-01-01");
+  assert.equal(lerResumoSemanal({ ...ok, versao: 2 }), null);
+  assert.equal(lerResumoSemanal({ ...ok, data: "25/12/2026" }), null);
+  assert.equal(lerResumoSemanal({ ...ok, resumo: "x".repeat(601) }), null);
+  assert.equal(lerResumoSemanal({ ...ok, destaques: [{ nome: "Ibovespa", variacao: "1,17" }] }), null);
+  assert.equal(lerResumoSemanal(null), null);
 });
 
 test("Relatórios: token da Vercel trocado no Google (STS) e acesso só leitura do Drive", async () => {

@@ -5,7 +5,7 @@ import { AbrirLoginAuto } from "@/components/Sessao";
 import { obterMembro } from "@/lib/auth";
 import { destaquesSemana, relatorios } from "@/lib/conteudo";
 import { dataBR, pct, seta } from "@/lib/formatos";
-import { ID_RELATORIO, listarRelatorios, type Relatorio } from "@/lib/relatorios";
+import { ID_RELATORIO, listarRelatorios, resumoSemanal, type Relatorio, type ResumoSemanal } from "@/lib/relatorios";
 
 export const metadata: Metadata = { title: "Estratégia" };
 
@@ -20,20 +20,26 @@ function semanaDe(sexta: string): string {
     : `Semana de ${ini.getUTCDate()} de ${mes(ini)} a ${fim.getUTCDate()} de ${mes(fim)}`;
 }
 
-function CartaoRelatorio({ lista, configurado, erro }: { lista: Relatorio[]; configurado: boolean; erro: boolean }) {
+function CartaoRelatorio({ lista, configurado, erro, resumo }: { lista: Relatorio[]; configurado: boolean; erro: boolean; resumo: ResumoSemanal | null }) {
   const r = relatorios[0];
   const ultimo = lista[0];
-  const data = ultimo?.data ?? r.data;
-  // O resumo escrito e os destaques só aparecem se forem da mesma edição do PDF
-  const temResumo = !ultimo || ultimo.data === r.data;
+  const data = ultimo?.data ?? resumo?.data ?? r.data;
+  // Resumo e variações só aparecem se forem da mesma edição do PDF: primeiro o arquivo que a rotina salva
+  // toda sexta ao lado do PDF (Resumo_Semanal_<data>.json); sem ele, o texto em lib/conteudo.ts.
+  const texto =
+    resumo && resumo.data === data
+      ? { resumo: resumo.resumo, destaques: resumo.destaques }
+      : r.data === data
+        ? { resumo: r.resumo, destaques: destaquesSemana }
+        : null;
   return (
     <article className="card" style={{ marginBottom: 24 }}>
       <div><div className="eyebrow">Relatório semanal · Edição de {dataBR(data)}</div><h2 className="display" style={{ marginTop: 4 }}>{semanaDe(data)}</h2><div className="rule" /></div>
-      {temResumo && (
+      {texto && (
         <div className="report">
-          <p style={{ margin: 0, flex: "1 1 320px", color: "var(--muted)" }}>{r.resumo}</p>
+          <p style={{ margin: 0, flex: "1 1 320px", color: "var(--muted)" }}>{texto.resumo}</p>
           <div className="facts">
-            {destaquesSemana.map((d) => (
+            {texto.destaques.map((d) => (
               <div key={d.nome}><span>{d.nome}</span><strong style={{ color: d.variacao >= 0 ? "var(--up)" : "var(--down)" }}>{seta(d.variacao)} {pct(d.variacao)}</strong></div>
             ))}
           </div>
@@ -79,7 +85,7 @@ export default async function Estrategia({ searchParams }: Props) {
   if (alvo && (await obterMembro())) redirect(`/relatorios/${alvo}`);
 
   const r = relatorios[0];
-  const rel = await listarRelatorios();
+  const [rel, resumo] = await Promise.all([listarRelatorios(), resumoSemanal()]);
   // Prévia para quem não entrou: data e semana do PDF mais recente da pasta (atualiza sozinha toda sexta)
   const ultimo = rel.itens[0];
   const previa = ultimo
@@ -105,7 +111,7 @@ export default async function Estrategia({ searchParams }: Props) {
             </div>
           }
         >
-          <CartaoRelatorio lista={rel.itens} configurado={rel.configurado} erro={rel.erro} />
+          <CartaoRelatorio lista={rel.itens} configurado={rel.configurado} erro={rel.erro} resumo={resumo} />
         </ConteudoMembros>
       </div></section>
     </>
