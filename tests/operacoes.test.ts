@@ -7,7 +7,7 @@ import {
   type FormOperacao, type Operacao,
 } from "../lib/operacoes";
 import { lerCoinGeckoMercado, lerPtax } from "../lib/fontes/leitores";
-import { lerListaDrive, trocarTokenVercel } from "../lib/relatorios";
+import { idAtualDoAntigo, lerListaDrive, pastasDosRelatorios, trocarTokenVercel, type Pasta } from "../lib/relatorios";
 import { donoDe } from "../lib/carteira-servidor";
 
 const fx = (n: string) => readFileSync(new URL(`../fixtures/${n}`, import.meta.url), "utf8");
@@ -98,6 +98,28 @@ test("Relatórios: só PDFs Relatorio_Semanal, do mais novo para o mais velho", 
   const l = lerListaDrive(JSON.parse(fx("drive-relatorios.json")));
   assert.deepEqual(l.map((r) => r.data), ["2026-12-11", "2026-12-04", "2026-11-27", "2026-11-20", "2026-11-13"]);
   assert.equal(l[0].tamanho, 1602876);
+});
+
+test("Relatórios: acha os PDFs em Reports/<ano> com a raiz Reports_TDL e com a pasta Reports", async () => {
+  // Árvore real da Reports_TDL em 27/12/2026 (ids encurtados)
+  const arvore: Record<string, Pasta[]> = {
+    reportsTdl0001: [
+      { id: "codeFolder01", nome: "code" }, { id: "dataFolder01", nome: "data" }, { id: "logsFolder01", nome: "logs" },
+      { id: "videosFold01", nome: "videos" }, { id: "reportsFold1", nome: "Reports" },
+    ],
+    codeFolder01: [{ id: "assetsFold01", nome: "assets" }],
+    reportsFold1: [{ id: "ano2026Fold1", nome: "2026" }, { id: "rascunhos001", nome: "rascunhos" }],
+  };
+  const sub = async (pais: string[]) => pais.flatMap((id) => arvore[id] ?? []);
+  assert.deepEqual(await pastasDosRelatorios("reportsTdl0001", sub), ["reportsTdl0001", "reportsFold1", "ano2026Fold1"]);
+  assert.deepEqual(await pastasDosRelatorios("reportsFold1", sub), ["reportsFold1", "ano2026Fold1"]);
+});
+
+test("Relatórios: link antigo (id da flaviopwr) vai para a cópia da mesma edição", () => {
+  const itens = lerListaDrive(JSON.parse(fx("drive-relatorios.json")));
+  assert.equal(idAtualDoAntigo("19ILeqDACasOZNPuyMH1V0SaqEBjNvci4", itens), "fixtureRelatorio20261211ee");
+  assert.equal(idAtualDoAntigo("1w9RBrhgUIflzdXNKsN5mDzyHelOcoGFS", itens), null); // 25/12 não está na fixture
+  assert.equal(idAtualDoAntigo("fixtureRelatorio20261211ee", itens), null);
 });
 
 test("Relatórios: token da Vercel trocado no Google (STS) e acesso só leitura do Drive", async () => {

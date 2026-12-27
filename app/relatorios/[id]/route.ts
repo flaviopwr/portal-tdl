@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { obterMembro } from "@/lib/auth";
-import { baixarRelatorio, ID_RELATORIO } from "@/lib/relatorios";
+import { baixarRelatorio, ID_RELATORIO, IDS_ANTIGOS, idAtualDoAntigo, listarRelatorios } from "@/lib/relatorios";
 import { authConfigurada } from "@/lib/supabase/config";
 
 /**
@@ -19,6 +19,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.redirect(new URL(volta, request.url), 303);
   }
   const arquivo = await baixarRelatorio(id);
+  if (!arquivo && IDS_ANTIGOS[id]) {
+    // Link de antes da mudança para a Reports_TDL: segue para a cópia da mesma edição
+    const novo = idAtualDoAntigo(id, (await listarRelatorios()).itens);
+    if (novo) return NextResponse.redirect(new URL(`/relatorios/${novo}`, request.url), 308);
+  }
   if (!arquivo) return new NextResponse("Relatório não encontrado.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   return new NextResponse(arquivo.corpo, {
     headers: {

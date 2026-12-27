@@ -1,5 +1,6 @@
 /**
- * Relatórios semanais guardados no Google Drive (pasta Finance/Report/reports e as subpastas de cada ano).
+ * Relatórios semanais guardados no Google Drive da conta tiodalanchaclub@gmail.com (desde 27/12/2026):
+ * pasta Reports_TDL › Reports › subpasta de cada ano (2026, 2027...). Antes ficavam em Finance/Report/reports, na flaviopwr.
  *
  * O portal lê o Drive como a conta de serviço "portal-relatorios", que só tem permissão de LEITURA nessa pasta,
  * e entrega o PDF só para quem está logado. O PDF nunca fica público.
@@ -117,21 +118,42 @@ async function driveLista(q: string, campos: string, tamanho: number): Promise<u
   return r.json();
 }
 
+export type Pasta = { id: string; nome: string };
+type ListarSubpastas = (pais: string[]) => Promise<Pasta[]>;
+
+const ID_PASTA = /^[\w-]{10,}$/;
+const PASTA_ANO = /^\d{4}$/;
+const PASTA_REPORTS = /^reports?$/i;
+
 /**
- * A pasta "reports" guarda os PDFs em subpastas por ano (reports/2026, reports/2027...).
- * Lê a pasta e as subpastas, para o link continuar certo na virada do ano.
+ * Pastas onde procurar os PDFs. RELATORIOS_PASTA_ID pode ser:
+ * - a raiz do sistema (Reports_TDL): PDFs em Reports/<ano>;
+ * - a própria pasta Reports (ou a reports antiga): PDFs nela e nas subpastas de cada ano.
+ * Lê também a pasta do ano novo sozinho, para o link continuar certo na virada do ano.
  */
+export async function pastasDosRelatorios(raiz: string, subpastas: ListarSubpastas): Promise<string[]> {
+  const nivel1 = await subpastas([raiz]);
+  const reports = nivel1.filter((p) => PASTA_REPORTS.test(p.nome.trim()));
+  const anosNaRaiz = nivel1.filter((p) => PASTA_ANO.test(p.nome.trim()));
+  const anosEmReports = reports.length ? (await subpastas(reports.map((p) => p.id))).filter((p) => PASTA_ANO.test(p.nome.trim())) : [];
+  const ids = [raiz, ...[...anosNaRaiz, ...reports, ...anosEmReports].map((p) => p.id)];
+  return [...new Set(ids)].filter((id) => ID_PASTA.test(id));
+}
+
+async function subpastasDrive(pais: string[]): Promise<Pasta[]> {
+  const ids = pais.filter((id) => ID_PASTA.test(id));
+  if (!ids.length) return [];
+  const q = `(${ids.map((id) => `'${id}' in parents`).join(" or ")}) and trashed = false and mimeType = 'application/vnd.google-apps.folder'`;
+  return (((await driveLista(q, "id,name", 200)) as { files?: { id?: string; name?: string }[] }).files ?? []).map((f) => ({ id: String(f.id ?? ""), nome: String(f.name ?? "") }));
+}
+
 async function listarAgora(): Promise<Relatorio[]> {
   if (modo === "fixtures") return lerListaDrive(JSON.parse(await readFile(path.join(process.cwd(), "fixtures", "drive-relatorios.json"), "utf8")));
-  const raiz = pasta();
-  const subpastas = (((await driveLista(`'${raiz}' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'`, "id,name", 100)) as { files?: { id?: string }[] }).files ?? [])
-    .map((f) => String(f.id ?? ""))
-    .filter((id) => /^[\w-]{10,}$/.test(id));
-  const pais = [raiz, ...subpastas].map((id) => `'${id}' in parents`).join(" or ");
+  const pais = (await pastasDosRelatorios(pasta(), subpastasDrive)).map((id) => `'${id}' in parents`).join(" or ");
   return lerListaDrive(await driveLista(`(${pais}) and trashed = false and mimeType = 'application/pdf' and name contains 'Relatorio_Semanal_'`, "id,name,mimeType,size,trashed", 300));
 }
 
-const listarComCache = unstable_cache(listarAgora, ["relatorios-semanais-v2"], { revalidate: 600, tags: ["relatorios"] });
+const listarComCache = unstable_cache(listarAgora, ["relatorios-semanais-v3"], { revalidate: 600, tags: ["relatorios"] });
 
 /** Relatórios da pasta, do mais novo para o mais velho. Vazio se não estiver configurado ou o Drive estiver fora. */
 export async function listarRelatorios(): Promise<{ itens: Relatorio[]; configurado: boolean; erro: boolean }> {
@@ -146,6 +168,24 @@ export async function listarRelatorios(): Promise<{ itens: Relatorio[]; configur
 
 /** Formato de um id de arquivo do Google Drive. */
 export const ID_RELATORIO = /^[\w-]{10,100}$/;
+
+/**
+ * Links antigos: os PDFs da flaviopwr, antes da cópia para a Reports_TDL (27/12/2026), tinham outros ids.
+ * Quem abrir um link desses vai para a cópia da mesma edição.
+ */
+export const IDS_ANTIGOS: Readonly<Record<string, string>> = {
+  "1zypq9GHH5vfh56u6D07fsvbyKZ3K0EjJ": "2026-11-27",
+  "1m-H92dSt-oc2EC8ILs-GVNlS9InStTLo": "2026-12-04",
+  "19ILeqDACasOZNPuyMH1V0SaqEBjNvci4": "2026-12-11",
+  "1ejteQF68LYfg5hTXGxi_xBlrglqD_z7j": "2026-12-18",
+  "1w9RBrhgUIflzdXNKsN5mDzyHelOcoGFS": "2026-12-25",
+};
+
+/** Id atual da edição de um link antigo, se ela estiver na pasta. */
+export function idAtualDoAntigo(id: string, itens: Relatorio[]): string | null {
+  const data = IDS_ANTIGOS[id];
+  return data ? itens.find((r) => r.data === data)?.id ?? null : null;
+}
 
 /** Baixa o PDF do Drive (só ids que estão na lista da pasta). */
 export async function baixarRelatorio(id: string): Promise<{ relatorio: Relatorio; corpo: ReadableStream<Uint8Array> } | null> {
