@@ -1,0 +1,8 @@
+﻿Data;Tipo de investimento;Ativo;Vencimento;Tipo de ordem;Quantidade;Preço unitário;Moeda;Taxas
+12/03/2025;Ações;PETR4;;Compra;200;31,80;;4,90
+14/10/2025;Ações;PETR4;;Venda;50;38,20;;4,90
+05/02/2025;ETFs;BOVA11;;Compra;20;128,30;;0
+10/03/2025;Tesouro Direto;Tesouro Selic 2029;01/03/2029;Compra;1,50;16480,00;;
+01/07/2025;Tesouro Direto;Tesouro Prefixado 2032;01/01/2032;Compra;6,20;610,45;;
+18/11/2025;Cripto;BTC;;Compra;0,03;91500,00;US$;
+02/06/2025;Cripto;ETH;;Compra;0,5;14000,00;R$;

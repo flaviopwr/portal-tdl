@@ -15,6 +15,7 @@ import {
 import { hojeSP, type Foto, type Movimento } from "@/lib/patrimonio";
 import { Aviso } from "./Aviso";
 import { Dashboard } from "./Dashboard";
+import { ImportarPlanilha } from "./ImportarPlanilha";
 import { BotaoLogin, useSessao } from "./Sessao";
 
 /** Preços enviados pelo servidor (compactos). */
@@ -128,6 +129,7 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
   const [nova, setNova] = useState<NovaOp | null>(null);
   const [verOps, setVerOps] = useState<AtivoSel | null>(null);
   const [remover, setRemover] = useState<LinhaCalculada | null>(null);
+  const [importar, setImportar] = useState(false);
 
   // Tabelas de preço
   const b3 = useMemo(() => new Map(precos.b3.map(([t, n, p, etf]) => [t, { nome: n, preco: p, etf: etf === 1 }])), [precos.b3]);
@@ -288,6 +290,12 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
   return (
     <div className="pf">
       {!real && <p className="note" style={{ margin: "0 0 14px" }}>Login simulado: carteira de exemplo, nada é gravado.</p>}
+      <div className="pf-topo">
+        <button type="button" className="ghostbtn-claro pf-importar" onClick={() => setImportar(true)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          Importar planilha
+        </button>
+      </div>
 
       <section className={`pf-sessao${abertas.has("dashboard") ? " aberta" : ""}`}>
         <Barra id="dashboard" titulo="Dashboard" detalhe={`${posicoes.length} ${posicoes.length === 1 ? "ativo" : "ativos"}`} investido={t.investido} saldo={t.saldo} variacao={t.variacao} aberta={abertas.has("dashboard")} aoClicar={() => alternar("dashboard")} />
@@ -377,6 +385,17 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
             if (!erro) setNova(null);
             return erro;
           }}
+        />
+      )}
+      {importar && (
+        <ImportarPlanilha
+          real={real}
+          ops={ops}
+          existe={existe}
+          titulosTesouro={precos.tesouro.map(([id]) => id)}
+          nomeDe={nomeDe}
+          aoImportarSimulado={(novas) => setOps((os) => [...os, ...novas])}
+          aoFechar={() => setImportar(false)}
         />
       )}
       {remover && <ConfirmarRemocao linha={remover} operacoes={ops.filter((o) => o.classe === remover.classe && o.ativo === remover.ativo).length} aoFechar={() => setRemover(null)} aoConfirmar={async () => { const e = await apagarAtivo(remover); if (!e) setRemover(null); return e; }} />}

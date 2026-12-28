@@ -5,10 +5,11 @@
  * nem as chaves: ele manda o formulário, o servidor confere o login, calcula o código e chama o banco.
  */
 import { ativoExiste, donoDe, faltaConfigurar, precoMercado, rpc } from "@/lib/carteira-servidor";
+import { conferirComCarteira, LOTE, ordemDeGravacao, validarImportada, valoresCripto, type OperacaoImportada } from "@/lib/importacao";
 import { obterPtax } from "@/lib/dados";
 import type { HistoricoMensal } from "@/lib/fechamento";
 import { buscarHistorico } from "@/lib/historico";
-import { posicoesDeOperacoes, precoCripto, validarOperacao, type FormOperacao, type Operacao } from "@/lib/operacoes";
+import { LIMITE_OPERACOES, posicoesDeOperacoes, precoCripto, validarOperacao, type FormOperacao, type Operacao } from "@/lib/operacoes";
 import { hojeSP, type Foto } from "@/lib/patrimonio";
 import { CLASSES, type Classe } from "@/lib/portfolio";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -195,4 +196,59 @@ export async function historicoDoAtivo(classe: Classe, ativo: string, desde: str
   const nome = classe === "tesouro" ? String(ativo ?? "").trim() : String(ativo ?? "").trim().toUpperCase();
   if (!nome || !(await ativoExiste(classe, nome))) return null;
   return buscarHistorico([{ classe, ativo: nome, desde }], hojeSP(), 8000);
+}
+
+/**
+ * Importação por planilha: grava um lote (até LOTE linhas), em ordem de data. O navegador manda os lotes
+ * em ordem; o servidor confere tudo de novo (ativos, números, repetidas e vendas) antes de gravar.
+ * Linhas que já estão na carteira são puladas, então reenviar o mesmo arquivo não duplica nada.
+ */
+export async function importarOperacoes(lote: OperacaoImportada[]): Promise<{ ok: true; gravadas: number; repetidas: number } | { ok: false; erro: string; gravadas: number }> {
+  const dono = await donoLogado();
+  if (!dono) return { ok: false, erro: "Sua sessão expirou. Entre de novo e importe o arquivo outra vez (o que já entrou não se repete).", gravadas: 0 };
+  if (!Array.isArray(lote) || lote.length === 0 || lote.length > LOTE) return { ok: false, erro: "Lote inválido.", gravadas: 0 };
+
+  const hoje = hojeSP();
+  const ativos = new Map<string, boolean>();
+  for (const op of lote) {
+    const k = `${op?.classe}|${op?.ativo}`;
+    if (!ativos.has(k)) ativos.set(k, CLASSES_OK.has(op?.classe) && typeof op?.ativo === "string" && op.ativo.length <= 80 && (await ativoExiste(op.classe, op.ativo)));
+  }
+  for (const op of lote) {
+    const e = validarImportada(op, (c, a) => ativos.get(`${c}|${a}`) === true, hoje);
+    if (e) return { ok: false, erro: e, gravadas: 0 };
+  }
+
+  const ops = await lerOperacoes(dono);
+  if (!ops) return { ok: false, erro: "Não foi possível importar agora. Tente de novo.", gravadas: 0 };
+  const conf = conferirComCarteira(lote, ops);
+  const venda = conf.find((c) => c.situacao === "erro");
+  if (venda) return { ok: false, erro: venda.motivo ?? "Confira as vendas da planilha.", gravadas: 0 };
+  const novas = ordemDeGravacao(lote.map((op, i) => ({ op, i })).filter(({ i }) => conf[i].situacao === "pronta"));
+  if (ops.length + novas.length > LIMITE_OPERACOES) return { ok: false, erro: `Limite de ${LIMITE_OPERACOES.toLocaleString("pt-BR")} operações na carteira.`, gravadas: 0 };
+
+  const ptax = new Map<string, number | null>();
+  const mercado = new Map<string, number | null>();
+  let gravadas = 0;
+  for (const { op } of novas) {
+    let preco = op.preco;
+    let precoUsd: number | null = null;
+    let dolar: number | null = null;
+    if (op.classe === "cripto") {
+      if (!ptax.has(op.data)) ptax.set(op.data, (await obterPtax(op.data))?.dolar ?? null);
+      dolar = ptax.get(op.data) ?? null;
+      if (!dolar) return { ok: false, erro: "Não consegui a cotação do dólar (PTAX) agora. Importe o arquivo de novo em alguns minutos (o que já entrou não se repete).", gravadas };
+      ({ preco, preco_usd: precoUsd } = valoresCripto(op, dolar));
+    }
+    const k = `${op.classe}|${op.ativo}`;
+    if (op.data < hoje && !mercado.has(k)) mercado.set(k, await precoMercado(op.classe, op.ativo));
+    const { data: id, erro } = await rpc<string>("carteira_incluir_operacao", {
+      p_dono: dono, p_classe: op.classe, p_ativo: op.ativo, p_tipo: op.tipo, p_data: op.data,
+      p_quantidade: op.quantidade, p_preco: preco, p_taxas: op.taxas, p_preco_usd: precoUsd, p_dolar: dolar,
+      p_preco_mercado: op.data < hoje ? mercado.get(k) ?? null : null,
+    });
+    if (erro || !id) return { ok: false, erro: mensagem(erro ?? ""), gravadas };
+    gravadas++;
+  }
+  return { ok: true, gravadas, repetidas: lote.length - novas.length };
 }
