@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 
 /** Abas da página Portfolio. A carteira fica montada mesmo escondida (não perde o estado ao trocar de aba). */
 const ABAS = [
-  { id: "portfolio", rotulo: "Portfolio" },
-  { id: "calculadoras", rotulo: "Calculadoras" },
+  { id: "portfolio", rotulo: "Ativos" },
+  { id: "calculadoras", rotulo: "Wealth" },
   { id: "cenarios", rotulo: "Gerador de cenários" },
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
