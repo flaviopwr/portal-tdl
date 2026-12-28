@@ -1,6 +1,6 @@
 "use server";
 
-import { donoDe, donoDiarioDe, faltaConfigurar, rpc } from "@/lib/carteira-servidor";
+import { donoDe, donoDiarioDe, donoWealthDe, faltaConfigurar, rpc } from "@/lib/carteira-servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 type Resposta = { ok: true } | { ok: false; erro: string };
@@ -24,6 +24,12 @@ export async function excluirConta(): Promise<Resposta> {
     const diario = await rpc("diario_apagar_tudo", { p_dono: donoDiarioDe(id) });
     if (diario.erro && !/could not find|does not exist|schema cache/i.test(diario.erro)) {
       console.error(`[conta] apagar diário: ${diario.erro}`);
+      return { ok: false, erro: "Não foi possível excluir a conta agora. Tente de novo." };
+    }
+    // Wealth (outro código anônimo). Antes do SQL 0008 a função não existe: segue sem erro.
+    const wealth = await rpc("wealth_apagar_tudo", { p_dono: donoWealthDe(id) });
+    if (wealth.erro && !/could not find|does not exist|schema cache/i.test(wealth.erro)) {
+      console.error(`[conta] apagar wealth: ${wealth.erro}`);
       return { ok: false, erro: "Não foi possível excluir a conta agora. Tente de novo." };
     }
   }

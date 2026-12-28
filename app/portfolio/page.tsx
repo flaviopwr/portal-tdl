@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { AbasPortfolio } from "@/components/AbasPortfolio";
 import { AvisoPrivacidade } from "@/components/AvisoPrivacidade";
 import { Portfolio, PortfolioEntrar, type Precos } from "@/components/Portfolio";
-import { obterAtivosB3, obterCatalogoTesouro, obterCriptos } from "@/lib/dados";
-import { donoDe, faltaConfigurar, migrarSeNecessario, rpc } from "@/lib/carteira-servidor";
+import { Wealth } from "@/components/Wealth";
+import { obterAtivosB3, obterCatalogoTesouro, obterCriptos, obterPtax } from "@/lib/dados";
+import { lerItem, lerTotais, type Fechamento, type Item } from "@/lib/wealth";
+import { donoDe, donoWealthDe, faltaConfigurar, migrarSeNecessario, rpc } from "@/lib/carteira-servidor";
 import type { HistoricoMensal } from "@/lib/fechamento";
 import { ativosDasOperacoes, buscarHistorico } from "@/lib/historico";
 import type { Operacao } from "@/lib/operacoes";
@@ -39,6 +41,7 @@ async function precosAtuais(): Promise<Precos> {
   };
 }
 
+type LidoWealth = { itens: { id: string; dados: unknown }[]; fechamentos: { mes: string; manual: boolean; totais: unknown }[] };
 type Lido = { operacoes: Record<string, unknown>[]; fotos: Record<string, unknown>[]; fluxos: Record<string, unknown>[] };
 
 export default async function Pagina() {
@@ -46,6 +49,7 @@ export default async function Pagina() {
   let historico: { fotos: Foto[]; movimentos: Movimento[] } | null = null;
   let mensal: HistoricoMensal | null = null;
   let falta: string[] = [];
+  let wealth: { itens: Item[]; fechamentos: Fechamento[] } | null = null;
 
   if (authConfigurada) {
     const supabase = await criarClienteServidor();
@@ -56,7 +60,7 @@ export default async function Pagina() {
       return (
         <>
           <Cabeca />
-          <section className="band" style={{ paddingTop: 8 }}><div className="wrap"><AbasPortfolio><PortfolioEntrar /></AbasPortfolio></div></section>
+          <section className="band" style={{ paddingTop: 8 }}><div className="wrap"><AbasPortfolio wealth={<p className="note">Entre para ver o seu patrimônio.</p>}><PortfolioEntrar /></AbasPortfolio></div></section>
         </>
       );
     }
@@ -64,11 +68,17 @@ export default async function Pagina() {
     if (!falta.length) {
       await migrarSeNecessario();
       const desde = `${Number(hojeSP().slice(0, 4)) - 10}-01-01`;
-      const [{ data: lido, erro }] = await Promise.all([
+      const [{ data: lido, erro }, , w] = await Promise.all([
         rpc<Lido>("carteira_ler", { p_dono: donoDe(id), p_desde: desde }),
         // Só a data do último acesso, pelo código anônimo: conta as carteiras ativas no painel (falha em silêncio antes do SQL 0006)
         rpc("carteira_registrar_acesso", { p_dono: donoDe(id) }),
+        rpc<LidoWealth>("wealth_ler", { p_dono: donoWealthDe(id) }),
       ]);
+      if (w.erro || !w.data) console.error(`[wealth] ler: ${w.erro}`); // antes do SQL 0008, a aba avisa que ainda não está disponível
+      else wealth = {
+        itens: w.data.itens.flatMap((i) => lerItem(i.id, i.dados) ?? []),
+        fechamentos: w.data.fechamentos.flatMap((f) => { const totais = lerTotais(f.totais); return totais ? [{ mes: f.mes, manual: f.manual === true, totais }] : []; }),
+      };
       if (erro || !lido) {
         console.error(`[portfolio] ler carteira: ${erro}`);
         falta = ["SQL 0005"];
@@ -95,11 +105,18 @@ export default async function Pagina() {
     }
   }
 
+  const ptax = await obterPtax(hojeSP());
+  const abaWealth = authConfigurada && !wealth ? (
+    <p className="note">A Wealth ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0008_wealth.sql</code> no Supabase.)</p>
+  ) : (
+    <Wealth modo={authConfigurada ? "real" : "simulado"} inicial={wealth} dolar={ptax?.dolar ?? null} dolarEm={ptax?.data ?? null} hoje={hojeSP()} />
+  );
+
   return (
     <>
       <Cabeca />
       <section className="band" style={{ paddingTop: 8 }}><div className="wrap">
-        <AbasPortfolio>
+        <AbasPortfolio wealth={abaWealth}>
         {/* Balão de privacidade: volta a cada entrada na página (só na área de quem está logado) */}
         <AvisoPrivacidade />
         {falta.length ? (

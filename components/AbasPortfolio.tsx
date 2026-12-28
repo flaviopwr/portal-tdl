@@ -1,27 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import type { ResumoAtivos } from "@/lib/wealth";
+import { CtxAtivos } from "./ResumoAtivos";
 
 /** Abas da página Portfolio. A carteira fica montada mesmo escondida (não perde o estado ao trocar de aba). */
 const ABAS = [
   { id: "portfolio", rotulo: "Ativos" },
-  { id: "calculadoras", rotulo: "Wealth" },
+  { id: "wealth", rotulo: "Wealth" },
   { id: "cenarios", rotulo: "Gerador de cenários" },
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
-const CALCULADORAS = [
-  { href: "/calculadoras#juros", titulo: "Juros compostos", texto: "Quanto o dinheiro vira com aportes e tempo" },
-  { href: "/calculadoras#reserva", titulo: "Reserva de emergência", texto: "Quanto guardar para os imprevistos" },
-  { href: "/calculadoras#aporte", titulo: "Aporte para uma meta", texto: "Quanto investir por mês para chegar lá" },
-  { href: "/calculadoras#tempo", titulo: "Tempo até a meta", texto: "Em quanto tempo o barco chega ao porto" },
-];
-
-export function AbasPortfolio({ children }: { children: ReactNode }) {
+export function AbasPortfolio({ children, wealth }: { children: ReactNode; wealth: ReactNode }) {
+  const [resumo, setResumo] = useState<ResumoAtivos | null>(null);
+  const ctx = useMemo(() => ({ resumo, informar: setResumo }), [resumo]);
   const [aba, setAba] = useState<Aba>("portfolio");
   const botoes = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // Endereço com #calculadoras ou #cenarios abre direto na aba
+  // Endereço com #wealth ou #cenarios abre direto na aba
   useEffect(() => {
     const h = window.location.hash.slice(1);
     if (ABAS.some((a) => a.id === h)) setAba(h as Aba);
@@ -42,7 +39,7 @@ export function AbasPortfolio({ children }: { children: ReactNode }) {
   }
 
   return (
-    <>
+    <CtxAtivos.Provider value={ctx}>
       <div className="abas" role="tablist" aria-label="Seções do Portfolio" onKeyDown={teclado}>
         {ABAS.map((a, i) => (
           <button
@@ -64,25 +61,11 @@ export function AbasPortfolio({ children }: { children: ReactNode }) {
       <div role="tabpanel" id="painel-portfolio" aria-labelledby="aba-portfolio" hidden={aba !== "portfolio"}>
         {children}
       </div>
-      {ABAS.slice(1).map((a) => (
-        <div key={a.id} role="tabpanel" id={`painel-${a.id}`} aria-labelledby={`aba-${a.id}`} hidden={aba !== a.id} tabIndex={0}>
-          {a.id === "calculadoras" ? (
-            // As calculadoras ficam numa página aberta (aparece no Google); aqui, atalhos para elas.
-            <div className="calc-links">
-              {CALCULADORAS.map((c) => (
-                <a key={c.href} href={c.href} className="calc-link">
-                  <strong>{c.titulo}</strong>
-                  <span>{c.texto}</span>
-                </a>
-              ))}
-            </div>
-          ) : (
-            <div className="em-breve">
-              <span className="display">Em breve</span>
-            </div>
-          )}
-        </div>
-      ))}
-    </>
+      {/* A Wealth também fica montada: guarda o mês quando a pessoa abre o Portfolio em qualquer aba */}
+      <div role="tabpanel" id="painel-wealth" aria-labelledby="aba-wealth" hidden={aba !== "wealth"} tabIndex={0}>{wealth}</div>
+      <div role="tabpanel" id="painel-cenarios" aria-labelledby="aba-cenarios" hidden={aba !== "cenarios"} tabIndex={0}>
+        <div className="em-breve"><span className="display">Em breve</span></div>
+      </div>
+    </CtxAtivos.Provider>
   );
 }

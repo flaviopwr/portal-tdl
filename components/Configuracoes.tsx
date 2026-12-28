@@ -206,7 +206,7 @@ export function Configuracoes({ dados, children }: { dados: DadosIniciais; child
 
       <section className="perigo" aria-labelledby="t-excluir">
         <h2 id="t-excluir">Excluir conta</h2>
-        <p>Apaga sua conta e todos os seus dados do portal (nome, e-mail, foto, dados do perfil, carteira do Portfolio, Diário de bordo e registros de login). Não dá para desfazer.</p>
+        <p>Apaga sua conta e todos os seus dados do portal (nome, e-mail, foto, dados do perfil, carteira do Portfolio, Wealth, Diário de bordo e registros de login). Não dá para desfazer.</p>
         <button type="button" className="btn-perigo" onClick={() => setConfirmar(true)}>Excluir minha conta</button>
       </section>
 
@@ -218,6 +218,7 @@ export function Configuracoes({ dados, children }: { dados: DadosIniciais; child
             <li>nome, e-mail e foto;</li>
             <li>telefone, ano de nascimento, corretora, faixa de valor, estado, cidade e as respostas do Embarque;</li>
             <li>sua carteira no Portfolio e o histórico dela;</li>
+            <li>os bens, dívidas e fechamentos da sua Wealth;</li>
             <li>as receitas e despesas do seu Diário de bordo;</li>
             <li>os registros dos seus logins.</li>
           </ul>

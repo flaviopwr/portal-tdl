@@ -39,6 +39,12 @@ export function donoDiarioDe(usuarioId: string, chave = pseudonimo()): string {
   return createHmac("sha256", chave).update(`diario|${usuarioId}`).digest("hex");
 }
 
+/** Código anônimo da Wealth: diferente do da carteira e do Diário, com a mesma chave. */
+export function donoWealthDe(usuarioId: string, chave = pseudonimo()): string {
+  if (chave.length < 32) throw new Error("CARTEIRA_PSEUDONIMO não configurada");
+  return createHmac("sha256", chave).update(`wealth|${usuarioId}`).digest("hex");
+}
+
 let cliente: SupabaseClient | null = null;
 /** Cliente sem sessão (não leva o token do membro). */
 export function bancoAnonimo(): SupabaseClient {

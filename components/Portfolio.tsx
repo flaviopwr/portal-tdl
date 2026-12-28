@@ -16,6 +16,7 @@ import { hojeSP, type Foto, type Movimento } from "@/lib/patrimonio";
 import { Aviso } from "./Aviso";
 import { Dashboard } from "./Dashboard";
 import { ImportarPlanilha } from "./ImportarPlanilha";
+import { useAtivos } from "./ResumoAtivos";
 import { BotaoLogin, useSessao } from "./Sessao";
 
 /** Preços enviados pelo servidor (compactos). */
@@ -187,6 +188,12 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
     if (hist.precos[k]?.[op.data.slice(0, 7)] !== undefined) return;
     historicoDoAtivo(op.classe, op.ativo, op.data.slice(0, 7)).then((r) => r && setHist((h) => juntar(h, r))).catch(() => undefined);
   };
+
+  // Total por classe para a aba Wealth. Incompleto se alguma classe com ativos estiver toda sem cotação (fonte fora)
+  const { informar } = useAtivos();
+  useEffect(() => {
+    informar({ classes: calculo.sessoes.map((s) => ({ classe: s.classe, saldo: s.saldo })), completo: calculo.sessoes.every((s) => !s.linhas.length || s.semCotacao < s.linhas.length) });
+  }, [calculo, informar]);
 
   if (!real && !membro) return <PortfolioEntrar />;
 
