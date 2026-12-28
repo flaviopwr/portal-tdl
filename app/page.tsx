@@ -14,7 +14,7 @@ export default async function Inicio() {
       <section className="hero" aria-labelledby="h-inicio">
         <div className="wrap">
           <div className="eyebrow">Relatórios e análises</div>
-          <h1 className="display" id="h-inicio">Navegando pelos mercados, semana a semana</h1>
+          <h1 className="display" id="h-inicio">Navegando pelos mercados</h1>
           <FormBusca id="q-inicio" />
         </div>
       </section>
