@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BotaoLogin } from "./Sessao";
-import { REDES } from "@/lib/redes";
+import { GRUPO_WHATSAPP, REDES } from "@/lib/redes";
 import { CreditoPWR } from "./CreditoPWR";
 import { IconeRede } from "./IconeRede";
 
@@ -33,6 +33,11 @@ export function Rodape() {
                 <span className="sr-only"> no {r.rotulo} (abre em nova aba)</span>
               </a>
             ))}
+            <a className="rede" href={GRUPO_WHATSAPP} target="_blank" rel="noopener noreferrer">
+              <IconeRede id="whatsapp" />
+              <span>Grupo no WhatsApp</span>
+              <span className="sr-only"> (entrar pelo convite, abre em nova aba)</span>
+            </a>
           </div>
         </nav>
       </div>

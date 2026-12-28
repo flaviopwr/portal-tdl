@@ -5,3 +5,7 @@ export const REDES = [
   { id: "youtube", rotulo: "YouTube", usuario: "@Tiodalanchaclub", href: "https://www.youtube.com/@Tiodalanchaclub", videos: true },
   { id: "x", rotulo: "X", usuario: "@Tiodalanchaclub", href: "https://x.com/Tiodalanchaclub", videos: false },
 ] as const;
+
+/** Convite do grupo do WhatsApp (28/12/2026). Fica fora de REDES porque não é um perfil (não entra no `sameAs` nem usa rel="me").
+ *  Se o link do convite for redefinido no WhatsApp, trocar aqui. */
+export const GRUPO_WHATSAPP = "https://chat.whatsapp.com/E91oYRNKmyW36eO9OruHpf";
