@@ -366,7 +366,7 @@ function Formulario({ item, inicio, itens, hoje, aoFechar, aoSalvar }: { item: I
         {divida && !cartao && f.sub !== "cheque_especial" && <>
           <div className="pf-linha">{C("faltam", <>Parcelas que faltam <small>(opcional)</small></>, { placeholder: "48", inputMode: "numeric" })}{C("juros", <>Juros ao mês, % <small>(opcional)</small></>, { placeholder: "1,50" })}</div>
           <div className="pf-linha">{C("parcela", <>Valor da parcela <small>(opcional)</small></>, { placeholder: "0,00" })}
-            <div className="field"><label htmlFor="w-f-sistema">Parcelas</label><select id="w-f-sistema" value={f.sistema} onChange={muda("sistema")}><option value="price">Fixas (Price)</option><option value="sac">Caem todo mês (SAC)</option></select></div></div>
+            <div className="field"><label htmlFor="w-f-sistema">Parcelas</label><select id="w-f-sistema" value={f.sistema} onChange={muda("sistema")}><option value="price">Fixas (Price)</option><option value="sac">Diminuem (SAC)</option></select></div></div>
           <p className="pf-dica">Com as parcelas que faltam, o portal estima o saldo todo mês e a data de quitação. TR, IPCA e atrasos não entram na conta: atualize quando quiser.</p>
         </>}
         {cartao && <fieldset className="w-parc">
