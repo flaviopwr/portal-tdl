@@ -341,6 +341,7 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
                     lancamentos={(l) => ordenar(ops.filter((o) => o.classe === l.classe && o.ativo === l.ativo))}
                     aoNovaOp={(l) => setNova({ classe: l.classe, ativo: l.ativo })}
                     aoEditar={(o) => setNova({ classe: o.classe, ativo: o.ativo, tipo: o.tipo, editar: o })}
+                    aoApagar={apagarOp}
                     aoVerOps={(l) => setVerOps({ classe: l.classe, ativo: l.ativo })} aoRemover={setRemover} />
                 ) : (
                   <p className="pf-vazio">Nenhum ativo de {c.titulo} ainda. Clique em <strong>+ Nova operação</strong> e registre sua primeira compra.</p>
@@ -408,6 +409,25 @@ function Chg({ v }: { v: number | null }) {
   return <span className={`chg ${v >= 0 ? "up" : "down"}`}>{v >= 0 ? "▲" : "▼"} {porcentagem(Math.abs(v), false)}</span>;
 }
 
+/**
+ * Variação em % com o valor em reais (valor atual − valor pago) num balão ao passar o cursor
+ * ou ao tocar (no celular). Dentro de um botão (barra da sessão), não recebe foco próprio.
+ */
+function ChgValor({ v, valor, focavel = true }: { v: number | null; valor: number | null; focavel?: boolean }) {
+  if (v === null) return <span className="pf-sem">—</span>;
+  if (valor === null || !Number.isFinite(valor)) return <Chg v={v} />;
+  const texto = `${valor > 0.004 ? "+" : valor < -0.004 ? "−" : ""}${reais(Math.abs(valor))}`;
+  return (
+    <span className="pf-var" tabIndex={focavel ? 0 : undefined}>
+      <Chg v={v} />
+      <span className={`pf-var-dica ${valor >= 0 ? "up" : "down"}`}>
+        <b>{texto}</b>
+        <small>valor atual − valor pago</small>
+      </span>
+    </span>
+  );
+}
+
 function Barra({ id, titulo, detalhe, investido, saldo, variacao, aberta, aoClicar }: {
   id: string; titulo: string; detalhe: string; investido: number; saldo: number; variacao: number | null; aberta: boolean; aoClicar: () => void;
 }) {
@@ -417,7 +437,7 @@ function Barra({ id, titulo, detalhe, investido, saldo, variacao, aberta, aoClic
       <span className="pf-resumo">
         <span><small>Total investido</small><b>{reais(investido)}</b></span>
         <span><small>Valor atual</small><b>{reais(saldo)}</b></span>
-        <span><small>Variação</small><Chg v={variacao} /></span>
+        <span><small>Variação</small><ChgValor v={variacao} valor={variacao === null ? null : saldo - investido} focavel={false} /></span>
       </span>
       <svg className="pf-seta" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>
@@ -445,14 +465,21 @@ function Icone({ d }: { d: string }) {
   return <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, contar, lancamentos, aoNovaOp, aoEditar, aoVerOps, aoRemover }: {
+function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, contar, lancamentos, aoNovaOp, aoEditar, aoApagar, aoVerOps, aoRemover }: {
   linhas: LinhaCalculada[]; classe: Classe; investido: number; saldo: number; variacao: number | null; totalCarteira: number;
   contar: (l: LinhaCalculada) => number;
   /** Compras e vendas do ativo, da mais antiga para a mais recente: uma linha cada, embaixo do ativo. */
   lancamentos: (l: LinhaCalculada) => Operacao[];
-  aoNovaOp: (l: LinhaCalculada) => void; aoEditar: (o: Operacao) => void; aoVerOps: (l: LinhaCalculada) => void; aoRemover: (l: LinhaCalculada) => void;
+  aoNovaOp: (l: LinhaCalculada) => void; aoEditar: (o: Operacao) => void; aoApagar: (o: Operacao) => Promise<string | null>;
+  aoVerOps: (l: LinhaCalculada) => void; aoRemover: (l: LinhaCalculada) => void;
 }) {
   const [ordem, setOrdem] = useState<Ordem>({ coluna: "saldo", desc: true });
+  // Lançamentos de cada ativo começam recolhidos; um clique no ativo mostra
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set());
+  const alternar = (id: string) => setAbertos((a) => { const n = new Set(a); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const [apagando, setApagando] = useState(false);
+  const [erroLanc, setErroLanc] = useState<{ id: string; msg: string } | null>(null);
   const ordenadas = useMemo(() => {
     const chave = (l: LinhaCalculada): number | string => (ordem.coluna === "pct" ? l.pctCarteira : ordem.coluna === "ativo" ? (classe === "tesouro" ? l.nome : l.ativo) : (l[ordem.coluna] as number | null) ?? -Infinity);
     return [...linhas].sort((a, b) => {
@@ -483,17 +510,26 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, con
           </tr>
         </thead>
         <tbody>
-          {ordenadas.map((l) => (
+          {ordenadas.map((l) => {
+            const aberto = abertos.has(l.id);
+            const nomeAtivo = classe === "tesouro" ? l.nome : l.ativo;
+            return (
             <Fragment key={l.id}>
-            <tr className="pf-linha-ativo">
+            <tr className={`pf-linha-ativo${aberto ? " aberto" : ""}`} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, .pf-var")) alternar(l.id); }}>
               <td className="pf-ativo">
-                {classe === "tesouro" ? <b>{l.nome}</b> : <><b>{l.ativo}</b><small>{l.nome !== l.ativo ? l.nome : ""}</small></>}
+                <button type="button" className="pf-abrir" aria-expanded={aberto} onClick={() => alternar(l.id)} title={aberto ? "Ocultar lançamentos" : "Ver lançamentos"}>
+                  <svg className="pf-abrir-seta" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  <span>
+                    {classe === "tesouro" ? <b>{l.nome}</b> : <><b>{l.ativo}</b><small>{l.nome !== l.ativo ? l.nome : ""}</small></>}
+                    <span className="sr-only">{aberto ? ", ocultar lançamentos" : `, ver ${contar(l)} ${contar(l) === 1 ? "lançamento" : "lançamentos"}`}</span>
+                  </span>
+                </button>
               </td>
               <td />
               <td className="num">{quantidade(l.quantidade, classe)}</td>
               <td className="num">{reais(l.preco_medio)}</td>
               <td className="num">{l.precoAtual === null ? <span className="pf-sem" title="Sem cotação agora">—</span> : reais(l.precoAtual)}</td>
-              <td className="num"><Chg v={l.variacao} /></td>
+              <td className="num"><ChgValor v={l.variacao} valor={l.precoAtual === null ? null : l.saldo - l.investido} /></td>
               <td className="num"><b>{reais(l.saldo)}</b></td>
               <td className="num">{porcentagem(l.pctCarteira, false)}</td>
               <td className="pf-botoes">
@@ -504,8 +540,9 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, con
                 <button type="button" onClick={() => aoRemover(l)} aria-label={`Remover ${classe === "tesouro" ? l.nome : l.ativo}`} title="Remover"><Icone d={ICONE.lixo} /></button>
               </td>
             </tr>
-            {lancamentos(l).map((o) => (
-              <tr key={o.id} className={`pf-lanc ${o.tipo}`}>
+            {aberto && lancamentos(l).map((o) => (
+              <Fragment key={o.id}>
+              <tr className={`pf-lanc ${o.tipo}`}>
                 <td className="pf-lanc-tipo">
                   <span className="sr-only">{classe === "tesouro" ? l.nome : l.ativo}: </span>
                   <span className={`pf-tag ${o.tipo}`}>{o.tipo === "compra" ? "Compra" : "Venda"}</span>
@@ -514,15 +551,37 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, con
                 <td className="num">{o.tipo === "venda" ? "−" : ""}{quantidade(o.quantidade, classe)}</td>
                 <td className="num" title={o.tipo === "compra" ? "Preço pago na compra" : "Preço recebido na venda"}>{reais(o.preco)}</td>
                 <td />
-                <td className="num">{o.tipo === "compra" && l.precoAtual !== null && o.preco > 0 ? <Chg v={l.precoAtual / o.preco - 1} /> : null}</td>
+                <td className="num">{o.tipo === "compra" && l.precoAtual !== null && o.preco > 0 ? <ChgValor v={l.precoAtual / o.preco - 1} valor={o.quantidade * (l.precoAtual - o.preco)} /> : null}</td>
                 <td /><td />
                 <td className="pf-botoes">
-                  <button type="button" onClick={() => aoEditar(o)} aria-label={`Editar ${o.tipo} de ${dataBR(o.data)} de ${classe === "tesouro" ? l.nome : l.ativo}`} title="Editar lançamento"><Icone d={ICONE.lapis} /></button>
+                  {confirmar === o.id ? (
+                    <span className="pf-confirma">
+                      Apagar?
+                      <button type="button" className="sim" disabled={apagando} onClick={async () => {
+                        setApagando(true);
+                        const e = await aoApagar(o);
+                        setApagando(false);
+                        setConfirmar(null);
+                        setErroLanc(e ? { id: o.id, msg: e } : null);
+                      }}>Sim</button>
+                      <button type="button" onClick={() => setConfirmar(null)}>Não</button>
+                    </span>
+                  ) : (
+                    <>
+                      <button type="button" onClick={() => aoEditar(o)} aria-label={`Editar ${o.tipo} de ${dataBR(o.data)} de ${nomeAtivo}`} title="Editar lançamento"><Icone d={ICONE.lapis} /></button>
+                      <button type="button" onClick={() => { setConfirmar(o.id); setErroLanc(null); }} aria-label={`Apagar ${o.tipo} de ${dataBR(o.data)} de ${nomeAtivo}`} title="Apagar lançamento"><Icone d={ICONE.lixo} /></button>
+                    </>
+                  )}
                 </td>
               </tr>
+              {erroLanc?.id === o.id && (
+                <tr className="pf-lanc-erro"><td colSpan={9}><p className="err" role="alert">{erroLanc.msg}</p></td></tr>
+              )}
+              </Fragment>
             ))}
             </Fragment>
-          ))}
+            );
+          })}
         </tbody>
         <tfoot>
           <tr>
@@ -530,7 +589,7 @@ function Tabela({ linhas, classe, investido, saldo, variacao, totalCarteira, con
             <td />
             <td colSpan={2} className="num"><small>investido</small> {reais(investido)}</td>
             <td />
-            <td className="num"><Chg v={variacao} /></td>
+            <td className="num"><ChgValor v={variacao} valor={variacao === null ? null : saldo - investido} /></td>
             <td className="num"><b>{reais(saldo)}</b></td>
             <td className="num">{porcentagem(totalCarteira > 0 ? saldo / totalCarteira : 0, false)}</td>
             <td />
