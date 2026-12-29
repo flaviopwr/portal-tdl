@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { inicial } from "@/lib/perfil";
 import { useSessao } from "./Sessao";
 
-/** Botão redondo com a inicial do membro e o menu: nome completo, Configurações e Sair. */
+/** Botão redondo com a inicial do membro e o menu: nome completo, Painel do capitão (só para o admin), Configurações e Sair. */
 export function MenuPerfil() {
   const { usuario, sair } = useSessao();
   const caminho = usePathname();
@@ -17,6 +17,17 @@ export function MenuPerfil() {
   const idMenu = useId();
 
   useEffect(() => setAberto(false), [caminho]);
+
+  // O servidor responde se esta conta é a do capitão: a lista de administradores não vai para o navegador
+  const [capitao, setCapitao] = useState(false);
+  const conta = usuario ? usuario.email ?? usuario.nomeCompleto : null;
+  useEffect(() => {
+    setCapitao(false);
+    if (!conta) return;
+    let vivo = true;
+    fetch("/api/capitao", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((r) => { if (vivo) setCapitao(r?.capitao === true); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [conta]);
 
   useEffect(() => {
     if (!aberto) return;
@@ -73,6 +84,16 @@ export function MenuPerfil() {
       {aberto && (
         <div className="perfil-menu" id={idMenu} role="menu" aria-label="Menu do perfil" onKeyDown={setas}>
           <div className="perfil-nome" role="presentation">{nome}</div>
+          {capitao && (
+            <Link role="menuitem" href="/conta/capitao" onClick={() => setAberto(false)}>
+              <span>Painel do capitão</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="7" />
+                <circle cx="12" cy="12" r="2" />
+                <path d="M12 1.5V10M12 14v8.5M1.5 12H10M14 12h8.5M4.6 4.6l6 6M13.4 13.4l6 6M19.4 4.6l-6 6M10.6 13.4l-6 6" />
+              </svg>
+            </Link>
+          )}
           <Link role="menuitem" href="/conta/configuracoes" onClick={() => setAberto(false)}>
             <span>Configurações</span>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
