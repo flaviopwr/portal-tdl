@@ -6,7 +6,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 type Resposta = { ok: true } | { ok: false; erro: string };
 
 /**
- * Excluir conta: apaga a carteira e o Diário de bordo (pelos códigos anônimos) e depois a conta.
+ * Excluir conta: apaga a carteira e o Diário financeiro (pelos códigos anônimos) e depois a conta.
  * Se a carteira ainda não estiver configurada no banco, segue só com a conta.
  */
 export async function excluirConta(): Promise<Resposta> {
@@ -20,7 +20,7 @@ export async function excluirConta(): Promise<Resposta> {
       console.error(`[conta] apagar carteira: ${erro}`);
       return { ok: false, erro: "Não foi possível excluir a conta agora. Tente de novo." };
     }
-    // Diário de bordo (outro código anônimo). Antes do SQL 0007 a função não existe: segue sem erro.
+    // Diário financeiro (outro código anônimo). Antes do SQL 0007 a função não existe: segue sem erro.
     const diario = await rpc("diario_apagar_tudo", { p_dono: donoDiarioDe(id) });
     if (diario.erro && !/could not find|does not exist|schema cache/i.test(diario.erro)) {
       console.error(`[conta] apagar diário: ${diario.erro}`);

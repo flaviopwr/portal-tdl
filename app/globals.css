@@ -48,28 +48,6 @@ h1[tabindex="-1"]:focus{outline:none}
 /* Celular: o nome do site fica no lugar da flâmula; em tela bem estreita, letra menor */
 @media(max-width:940px){.acoes .pill{min-height:40px;padding:0 16px;font-size:13px;letter-spacing:1.5px}}
 @media(max-width:380px){.top .wrap{gap:8px}.brand{gap:8px}.brand .word{font-size:23px;letter-spacing:1px}.brand .crest{width:38px;height:38px}.acoes{gap:8px}.acoes .pill{padding:0 11px;font-size:12px;letter-spacing:1px}}
-/* submenu Ferramentas no cabeçalho */
-.drop{position:relative}
-.nav .drop-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:0;border-bottom:2px solid transparent;color:var(--cream);font:inherit;font-size:14px;font-weight:600;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;padding:12px 0;cursor:pointer}
-.nav .drop-btn:hover,.drop.aberto .drop-btn{color:var(--gold2)}
-.nav .drop-btn.ativo{border-bottom-color:var(--gold);color:var(--gold2)}
-.drop-seta{flex:none;transition:transform .15s}
-.drop.aberto .drop-seta{transform:rotate(180deg)}
-.drop-painel{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);min-width:236px;margin:0;padding:8px;list-style:none;background:var(--navy);border:1px solid var(--rule);border-top:2px solid var(--gold);border-radius:0 0 12px 12px;box-shadow:0 14px 30px rgba(5,14,28,.35);z-index:30}
-.drop.aberto .drop-painel{display:block}
-.drop-painel a{display:block;padding:11px 14px;border-radius:8px;color:var(--cream);text-decoration:none;font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap}
-.drop-painel a:hover{background:rgba(201,165,78,.12);color:var(--gold2)}
-.drop-painel a[aria-current=page]{color:var(--gold2);box-shadow:inset 3px 0 0 var(--gold)}
-.nav .drop-btn:focus-visible,.drop-painel a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-@media(min-width:941px) and (max-width:1100px){.nav .drop-btn{font-size:13px;letter-spacing:1.5px}}
-@media(max-width:940px){
-  .nav .drop{display:none}
-  .menu-open .nav .drop{display:block;border-bottom:1px solid var(--rule)}
-  .menu-open .nav .drop-btn{display:flex;width:100%;justify-content:space-between;padding:14px 0;border-bottom:0}
-  .menu-open .drop-painel{position:static;transform:none;min-width:0;padding:0 0 10px 2px;border:0;border-radius:0;box-shadow:none;background:transparent}
-  .menu-open .drop-painel a{padding:12px 0 12px 14px;border-left:2px solid var(--rule);border-radius:0}
-  .menu-open .drop-painel a[aria-current=page]{border-left-color:var(--gold);box-shadow:none}
-}
 .preview-bar{background:#FFF4D6;color:#5C4813;font-size:13px;text-align:center;padding:8px 16px;border-bottom:1px solid var(--line)}
 
 /* busca */
@@ -450,17 +428,25 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 /* Portfolio: abas */
 .abas{display:flex;gap:4px;border-bottom:1px solid #D9D1BD;margin-bottom:22px;overflow-x:auto;scrollbar-width:none}
 .abas::-webkit-scrollbar{display:none}
-.abas button{flex:none;position:relative;min-height:48px;padding:0 20px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;cursor:pointer;white-space:nowrap}
-.abas button:hover{color:var(--navy)}
-.abas button.ativa{color:var(--navy)}
-.abas button.ativa::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--gold)}
-.abas button:focus-visible{outline:3px solid var(--gold);outline-offset:-3px;border-radius:8px}
+.abas :is(button,a){flex:none;position:relative;min-height:48px;padding:0 20px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.abas :is(button,a):hover{color:var(--navy)}
+.abas :is(button,a).ativa{color:var(--navy)}
+.abas :is(button,a).ativa::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--gold)}
+.abas :is(button,a):focus-visible{outline:3px solid var(--gold);outline-offset:-3px;border-radius:8px}
 .em-breve{display:flex;align-items:center;justify-content:center;min-height:340px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
 .em-breve .display{font-size:clamp(40px,6vw,64px);color:var(--navy);letter-spacing:3px}
-@media(max-width:600px){.abas{gap:0}.abas button{flex:1 1 0;white-space:normal;padding:8px 6px;line-height:1.25;font-size:11.5px;letter-spacing:.6px}.abas button.ativa::after{left:6px;right:6px}.em-breve{min-height:240px}}
+@media(max-width:600px){.abas{gap:0}.abas :is(button,a){flex:1 1 0;white-space:normal;padding:8px 6px;line-height:1.25;font-size:11.5px;letter-spacing:.6px}.abas :is(button,a).ativa::after{left:6px;right:6px}.em-breve{min-height:240px}}
 
-/* Calculadoras (/calculadoras) */
-.calc-abas{margin-bottom:20px}
+/* Ferramentas: abas com endereço próprio e frase de abertura */
+.abas a{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.aba-frase{margin:0 0 20px;color:var(--muted);max-width:760px}
+
+/* Calculadoras (/ferramentas/calculadoras) */
+.calc-abas{margin-bottom:20px;border:0;gap:8px;flex-wrap:wrap}
+.calc-abas button{min-height:42px;padding:0 18px;border:1px solid #D9D1BD;border-radius:999px;background:var(--surface);font-size:14px;letter-spacing:0;text-transform:none}
+.calc-abas button.ativa{background:var(--navy);border-color:var(--navy);color:var(--cream)}
+.calc-abas button.ativa::after{content:none}
+@media(max-width:600px){.calc-abas{display:grid;grid-template-columns:1fr 1fr}.calc-abas button{font-size:13px;padding:6px 10px;letter-spacing:0}}
 .calc{gap:22px}
 .calc h2{font-size:34px}
 .calc-texto{margin:6px 0 0;color:var(--muted);font-size:15px}
@@ -636,7 +622,7 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 .comece-redes-links .ghostbtn:hover small{color:#C9D2E0}
 @media(max-width:600px){.comece-redes{padding:22px 18px}.comece-redes-links{width:100%}.comece-redes-links .ghostbtn{flex:1 1 100%}}
 
-/* ferramenta em construção (Diário de bordo, Gerador de cenários) */
+/* ferramenta em construção (Gerador de cenários) */
 .obra{display:flex;flex-wrap:wrap;align-items:center;gap:18px 24px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 28px}
 .obra>div{flex:1 1 360px}
 .obra-icone{flex:none;color:var(--goldInk)}
@@ -645,7 +631,7 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 .obra p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:620px}
 @media(max-width:600px){.obra{padding:22px 18px}.obra .pill{width:100%}}
 
-/* Diário de bordo */
+/* Diário financeiro */
 .dv-marca{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
 .dv-marca-titulo{width:12px;height:12px;margin-right:10px;vertical-align:4px}
 .dv-sub button{min-height:36px}

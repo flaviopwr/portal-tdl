@@ -326,7 +326,7 @@ const ABAS = [
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
-/** Uma aba por calculadora. /calculadoras#reserva (e os outros nomes) abre direto na aba; as outras ficam montadas e guardam os valores. */
+/** Uma aba por calculadora. /ferramentas/calculadoras#reserva (e os outros nomes) abre direto na aba; as outras ficam montadas e guardam os valores. */
 export function Calculadoras() {
   const [aba, setAba] = useState<Aba>("juros");
   const botoes = useRef<(HTMLButtonElement | null)[]>([]);

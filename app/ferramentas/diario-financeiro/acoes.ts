@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Ações do Diário de bordo que rodam no servidor. O navegador nunca vê o código anônimo nem as chaves:
+ * Ações do Diário financeiro que rodam no servidor. O navegador nunca vê o código anônimo nem as chaves:
  * ele manda o formulário, o servidor confere o login, calcula o código e chama o banco.
  */
 import { donoDiarioDe, faltaConfigurar, rpc } from "@/lib/carteira-servidor";
@@ -22,7 +22,7 @@ async function donoLogado(): Promise<string | null> {
 const ID_OK = /^[0-9a-f-]{36}$/i;
 
 function mensagem(erro: string): string {
-  if (/Limite de/i.test(erro)) return erro.replace(/^.*?(Limite)/, "$1");
+  if (/Limite de/i.test(erro)) return erro.replace(/^.*?(Limite)/, "$1").replace("Diário de bordo", "Diário financeiro"); // nome antigo no SQL 0007
   if (/futuro/i.test(erro)) return "A data não pode ser no futuro.";
   return "Não foi possível salvar agora. Tente de novo.";
 }

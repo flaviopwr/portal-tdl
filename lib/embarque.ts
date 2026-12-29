@@ -37,7 +37,7 @@ export function primeiroPasso(r: Respostas): Passo {
   const reserva: Passo = {
     titulo: "Antes de sair pro mar, confere o bote",
     texto: "Comece pela reserva de emergência: veja quanto guardar para atravessar um imprevisto sem mexer nos investimentos.",
-    href: "/calculadoras#reserva",
+    href: "/ferramentas/calculadoras#reserva",
     botao: "Calcular a reserva",
   };
   switch (r.objetivo) {
@@ -49,7 +49,7 @@ export function primeiroPasso(r: Respostas): Passo {
         : {
             titulo: "Deixe a maré trabalhar",
             texto: "Simule quanto um aporte mensal pode virar com o tempo. Antes de investir, confira se a reserva de emergência está completa.",
-            href: "/calculadoras#juros",
+            href: "/ferramentas/calculadoras#juros",
             botao: "Simular os juros",
           };
     case "carteira":
@@ -63,14 +63,14 @@ export function primeiroPasso(r: Respostas): Passo {
       return {
         titulo: "Primeiro escolhe o porto, depois o barco",
         texto: "Defina quanto quer juntar e em quanto tempo, e veja quanto investir por mês para chegar lá.",
-        href: "/calculadoras#aporte",
+        href: "/ferramentas/calculadoras#aporte",
         botao: "Calcular o aporte",
       };
     default:
       return {
         titulo: "Bem-vindo a bordo",
         texto: "Toda sexta sai o relatório semanal na Estratégia. Enquanto isso, as calculadoras ajudam a traçar a sua rota.",
-        href: "/calculadoras",
+        href: "/ferramentas/calculadoras",
         botao: "Ver as calculadoras",
       };
   }

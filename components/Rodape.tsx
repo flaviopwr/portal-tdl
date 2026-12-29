@@ -1,3 +1,4 @@
+import { FERRAMENTAS } from "@/lib/ferramentas";
 import Link from "next/link";
 import { BotaoLogin } from "./Sessao";
 import { GRUPO_WHATSAPP, REDES } from "@/lib/redes";
@@ -22,7 +23,7 @@ export function Rodape() {
           <div><span className="h">Notícias</span><Link href="/noticias">Brasil</Link><Link href="/noticias">Renda fixa</Link><Link href="/noticias">Câmbio</Link></div>
           <div><span className="h">Mercado</span><Link href="/mercado">Cotações</Link><Link href="/mercado">Tesouro Direto</Link><Link href="/mercado">Altas e baixas</Link></div>
           <div><span className="h">Estratégia</span><Link href="/estrategia">Relatório semanal</Link><Link href="/busca">Buscar no acervo</Link><Link href="/portfolio">Portfolio</Link></div>
-          <div><span className="h">Ferramentas</span><Link href="/diario-de-bordo">Diário de bordo</Link><Link href="/gerador-de-cenarios">Gerador de cenários</Link><Link href="/calculadoras">Calculadoras</Link></div>
+          <div><span className="h">Ferramentas</span>{FERRAMENTAS.map((f) => <Link key={f.href} href={f.href}>{f.rotulo}</Link>)}</div>
           <div><span className="h">Conta</span><BotaoLogin aba="entrar">Entrar</BotaoLogin><BotaoLogin aba="criar">Criar conta grátis</BotaoLogin></div>
           <div>
             <span className="h">Redes</span>

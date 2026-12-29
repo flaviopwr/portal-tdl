@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /**
- * Balão de mensagem fixo no topo das áreas pessoais (Portfolio e Diário de bordo), centralizado,
+ * Balão de mensagem fixo no topo das áreas pessoais (Portfolio e Diário financeiro), centralizado,
  * lembrando como os dados são guardados.
  * O X esconde só nesta visita: nada é guardado, então ele volta toda vez que a pessoa entra na página.
  */

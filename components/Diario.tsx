@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { apagarLancamento, editarLancamento, incluirLancamento } from "@/app/diario-de-bordo/acoes";
+import { apagarLancamento, editarLancamento, incluirLancamento } from "@/app/ferramentas/diario-financeiro/acoes";
 import {
   CATEGORIAS, FORMAS, LIMITE_LANCAMENTOS, TIPOS, categoriaDe, lancamentosDeExemplo, maisRecentes, mesesComLancamento, nomeMes,
   rotuloCategoria, rotuloForma, totais, validarLancamento, type FormLancamento, type Lancamento, type TipoLanc,
@@ -14,21 +14,13 @@ import { Aviso } from "./Aviso";
 import { COR, DiarioDashboard } from "./DiarioDashboard";
 import { BotaoLogin, useSessao } from "./Sessao";
 
-/** Sem login: mostra o aviso e já abre o login; depois de entrar, a pessoa volta para esta página. */
+/** Sem login: aviso com o botão Entrar (não abre o login sozinho: a página Ferramentas também tem abas abertas a todos). */
 export function DiarioEntrar() {
-  const { membro, abrirLogin } = useSessao();
-  const abriu = useRef(false);
-  useEffect(() => {
-    if (!membro && !abriu.current) {
-      abriu.current = true;
-      abrirLogin("entrar");
-    }
-  }, [membro, abrirLogin]);
   return (
     <div className="lock">
       <div>
-        <strong>Entre para abrir o seu Diário de bordo</strong>
-        <p>O Diário de bordo é exclusivo para membros. Depois de entrar, você volta direto para cá.</p>
+        <strong>Entre para abrir o seu Diário financeiro</strong>
+        <p>O Diário financeiro é exclusivo para membros. Depois de entrar, você volta direto para cá.</p>
       </div>
       <BotaoLogin className="pill">Entrar</BotaoLogin>
     </div>
@@ -78,7 +70,7 @@ export function Diario({ modo, inicial }: {
     const f = { ...form, tipo: ed.tipo };
     const v = validarLancamento(f, hojeSP());
     if (!v.ok) return Object.values(v.erros)[0] ?? "Confira os campos.";
-    if (!ed.editar && lancs.length >= LIMITE_LANCAMENTOS) return `Limite de ${LIMITE_LANCAMENTOS.toLocaleString("pt-BR")} lançamentos no Diário de bordo.`;
+    if (!ed.editar && lancs.length >= LIMITE_LANCAMENTOS) return `Limite de ${LIMITE_LANCAMENTOS.toLocaleString("pt-BR")} lançamentos no Diário financeiro.`;
     let novo: Lancamento;
     if (real) {
       const r = ed.editar ? await editarLancamento(ed.editar.id, f) : await incluirLancamento(f);
@@ -149,7 +141,7 @@ export function Diario({ modo, inicial }: {
       })}
 
       <p className="note" style={{ marginTop: 18 }}>
-        Os valores são os que você anota: o portal não se conecta ao seu banco. O Diário de bordo é uma ferramenta de organização, não é recomendação financeira.
+        Os valores são os que você anota: o portal não se conecta ao seu banco. O Diário financeiro é uma ferramenta de organização, não é recomendação financeira.
       </p>
 
       {edicao && (

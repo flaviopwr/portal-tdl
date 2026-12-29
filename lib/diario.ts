@@ -1,5 +1,5 @@
 /**
- * Diário de bordo: receitas e despesas do membro.
+ * Diário financeiro: receitas e despesas do membro.
  * Funções puras (rodam no navegador e no servidor): categorias, validação do formulário e consolidação
  * por mês, por dia e por categoria. As somas são feitas em centavos, para não acumular erro de arredondamento.
  */

@@ -1,5 +1,5 @@
 /**
- * Calculadoras abertas (/calculadoras). Contas puras, sem rede, testáveis.
+ * Calculadoras abertas (/ferramentas/calculadoras). Contas puras, sem rede, testáveis.
  * Convenções: taxas informadas ao ano e convertidas para o mês equivalente; aportes no fim de cada mês;
  * sem impostos nem taxas. Nas calculadoras de meta, a inflação corrige o valor da meta ao longo do tempo
  * (o aporte mensal fica fixo em reais).

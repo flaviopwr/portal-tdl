@@ -31,7 +31,7 @@ export function donoDe(usuarioId: string, chave = pseudonimo()): string {
 }
 
 /**
- * Código anônimo do Diário de bordo: outro código, com a mesma chave, para que receitas e despesas
+ * Código anônimo do Diário financeiro: outro código, com a mesma chave, para que receitas e despesas
  * não possam ser ligadas à carteira do Portfolio nem pelo código.
  */
 export function donoDiarioDe(usuarioId: string, chave = pseudonimo()): string {

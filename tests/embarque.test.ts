@@ -14,14 +14,14 @@ test("Embarque: respostas fora da lista viram vazio", () => {
 
 test("Embarque: primeiro passo leva sempre a uma ferramenta do portal", () => {
   const vazio = { objetivo: null, horizonte: null, experiencia: null } as const;
-  assert.equal(primeiroPasso({ ...vazio, objetivo: "orcamento" }).href, "/calculadoras#reserva");
+  assert.equal(primeiroPasso({ ...vazio, objetivo: "orcamento" }).href, "/ferramentas/calculadoras#reserva");
   assert.equal(primeiroPasso({ ...vazio, objetivo: "carteira" }).href, "/portfolio");
-  assert.equal(primeiroPasso({ ...vazio, objetivo: "aposentadoria" }).href, "/calculadoras#aporte");
+  assert.equal(primeiroPasso({ ...vazio, objetivo: "aposentadoria" }).href, "/ferramentas/calculadoras#aporte");
   // quem está começando, ou com prazo curto, vai primeiro para a reserva
-  assert.equal(primeiroPasso({ objetivo: "comecar", horizonte: "longo", experiencia: "iniciante" }).href, "/calculadoras#reserva");
-  assert.equal(primeiroPasso({ objetivo: "comecar", horizonte: "curto", experiencia: "intermediario" }).href, "/calculadoras#reserva");
-  assert.equal(primeiroPasso({ objetivo: "comecar", horizonte: "longo", experiencia: "intermediario" }).href, "/calculadoras#juros");
-  assert.equal(primeiroPasso(vazio).href, "/calculadoras");
+  assert.equal(primeiroPasso({ objetivo: "comecar", horizonte: "longo", experiencia: "iniciante" }).href, "/ferramentas/calculadoras#reserva");
+  assert.equal(primeiroPasso({ objetivo: "comecar", horizonte: "curto", experiencia: "intermediario" }).href, "/ferramentas/calculadoras#reserva");
+  assert.equal(primeiroPasso({ objetivo: "comecar", horizonte: "longo", experiencia: "intermediario" }).href, "/ferramentas/calculadoras#juros");
+  assert.equal(primeiroPasso(vazio).href, "/ferramentas/calculadoras");
   for (const o of ["orcamento", "comecar", "carteira", "aposentadoria", null] as const) {
     const p = primeiroPasso({ ...vazio, objetivo: o });
     assert.ok(p.titulo && p.texto && p.botao && p.href.startsWith("/"));

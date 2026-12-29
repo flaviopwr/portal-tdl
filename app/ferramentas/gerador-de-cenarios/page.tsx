@@ -8,10 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Pagina() {
-  return (
-    <EmConstrucao
-      titulo="Gerador de cenários"
-      texto="Simule cenários diferentes para as suas metas e veja como cada um muda o caminho até lá."
-    />
-  );
+  return <EmConstrucao texto="Simule cenários diferentes para as suas metas e veja como cada um muda o caminho até lá." />;
 }

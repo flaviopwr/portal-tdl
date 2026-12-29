@@ -7,8 +7,8 @@ import { authConfigurada } from "@/lib/supabase/config";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = {
-  title: "Diário de bordo",
-  description: "Diário de bordo do Tio da Lancha: suas receitas e despesas num lugar só, mês a mês e dia a dia.",
+  title: "Diário financeiro",
+  description: "Diário financeiro do Tio da Lancha: suas receitas e despesas num lugar só, mês a mês e dia a dia.",
   robots: { index: false, follow: true },
 };
 export const dynamic = "force-dynamic";
@@ -16,15 +16,7 @@ export const preferredRegion = "gru1";
 
 const PRIVACIDADE = "Segurança é a nossa preocupação: ninguém mais vê os seus lançamentos no portal, e eles ficam guardados com criptografia e sem o seu nome ou e-mail.";
 
-function Cabeca() {
-  return (
-    <section className="page-head"><div className="wrap">
-      <div className="eyebrow">Área do membro</div>
-      <h1 className="display">Diário de bordo</h1>
-      <p>Anote o que entra e o que sai e veja para onde o dinheiro está indo.</p>
-    </div></section>
-  );
-}
+const Frase = () => <p className="aba-frase">Anote o que entra e o que sai e veja para onde o dinheiro está indo.</p>;
 
 export default async function Pagina() {
   let lancamentos: Lancamento[] | null = null;
@@ -35,11 +27,11 @@ export default async function Pagina() {
     const { data } = await supabase.auth.getClaims();
     const id = data?.claims?.sub;
     if (typeof id !== "string" || !id) {
-      // Sem login: abre o login aqui mesmo; depois de entrar, a pessoa volta para esta página.
+      // Sem login: aviso com o botão Entrar; depois de entrar, a pessoa volta para esta página.
       return (
         <>
-          <Cabeca />
-          <section className="band" style={{ paddingTop: 8 }}><div className="wrap"><DiarioEntrar /></div></section>
+          <Frase />
+          <DiarioEntrar />
         </>
       );
     }
@@ -64,19 +56,17 @@ export default async function Pagina() {
 
   return (
     <>
-      <Cabeca />
-      <section className="band" style={{ paddingTop: 8 }}><div className="wrap">
-        {/* Balão de privacidade: volta a cada entrada na página (só na área de quem está logado) */}
-        <AvisoPrivacidade texto={PRIVACIDADE} />
-        {falta.length ? (
-          <p className="err" role="alert">
-            O Diário de bordo ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0007_diario_de_bordo.sql</code> no Supabase
-            {falta.some((f) => f === "FOTOS_CHAVE" || f === "CARTEIRA_PSEUDONIMO") ? <> e confira na Vercel as variáveis {falta.filter((f) => f === "FOTOS_CHAVE" || f === "CARTEIRA_PSEUDONIMO").join(" e ")}</> : null}.)
-          </p>
-        ) : (
-          <Diario modo={authConfigurada ? "real" : "simulado"} inicial={lancamentos} />
-        )}
-      </div></section>
+      <Frase />
+      {/* Balão de privacidade: volta a cada entrada na página (só na área de quem está logado) */}
+      <AvisoPrivacidade texto={PRIVACIDADE} />
+      {falta.length ? (
+        <p className="err" role="alert">
+          O Diário financeiro ainda não está disponível. (Administrador: rode o SQL <code>supabase/migracoes/0007_diario_de_bordo.sql</code> no Supabase
+          {falta.some((f) => f === "FOTOS_CHAVE" || f === "CARTEIRA_PSEUDONIMO") ? <> e confira na Vercel as variáveis {falta.filter((f) => f === "FOTOS_CHAVE" || f === "CARTEIRA_PSEUDONIMO").join(" e ")}</> : null}.)
+        </p>
+      ) : (
+        <Diario modo={authConfigurada ? "real" : "simulado"} inicial={lancamentos} />
+      )}
     </>
   );
 }
