@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { CATEGORIAS, type Lancamento } from "../lib/diario";
 import { decodificar } from "../lib/importacao";
-import { lerCategoria, lerForma, lerPlanilhaDespesas, marcarRepetidas } from "../lib/importacao-despesas";
+import { conferirComDiario, lerCategoria, lerForma, lerPlanilhaDespesas, marcarRepetidas } from "../lib/importacao-despesas";
 import { compararOrcamento, lerFormOrcamento, limparOrcamento } from "../lib/orcamento";
 
 const HOJE = "2026-12-29";
@@ -30,6 +30,29 @@ test("linhas com erro ficam marcadas com o motivo e não atrapalham as outras", 
   assert.match(l[1].motivo!, /futuro/);
   assert.equal(l[5].dados!.valor, 1234.56);
   assert.equal(l[5].linha, 7);
+});
+
+test("carregar mesmo com erro: categoria e forma têm ajuste; data e valor inválidos não", () => {
+  const l = ler("Data;Categoria;Forma;Valor\n01/12/2026;Barco;Fiado;500\n01/12/2026;;;10\n31/02/2026;Barco;;10\n01/12/2026;Barco;;abc\n30/12/2026;Barco;;10");
+  assert.deepEqual(l[0].ajuste, { dados: { tipo: "despesa", categoria: "outras", forma: "banco", data: "2026-12-01", valor: 500 }, como: "entra em Outras e como Banco" });
+  assert.equal(l[1].ajuste!.dados.categoria, "outras");
+  assert.ok(l.every((x) => x.situacao === "erro" && x.dados === null));
+  assert.deepEqual(l.slice(2).map((x) => x.ajuste), [undefined, undefined, undefined]);
+  // reenviar depois de carregar com ajuste: a linha já está no Diário
+  const de = conferirComDiario(l, [D("1", "outras", "2026-12-01", 500)]);
+  assert.deepEqual(de.map((x) => x.situacao), ["repetida", "erro", "erro", "erro", "erro"]);
+});
+
+test("categoria nova em Despesas aparece no Orçamento e na importação, e vice-versa", () => {
+  const ids = CATEGORIAS.despesa.map((c) => c.id);
+  assert.deepEqual(compararOrcamento({}, [], "2026-12").linhas.map((l) => l.categoria), ids);
+  CATEGORIAS.despesa.push({ id: "categoria_nova", rotulo: "Categoria nova" });
+  try {
+    assert.equal(compararOrcamento({}, [], "2026-12").linhas.at(-1)!.rotulo, "Categoria nova");
+    assert.deepEqual(lerFormOrcamento({ categoria_nova: "10" }), { ok: true, orcamento: { categoria_nova: 10 } });
+    assert.deepEqual(limparOrcamento({ categoria_nova: 10 }), { categoria_nova: 10 });
+    assert.equal(lerCategoria("Categoria nova"), "categoria_nova");
+  } finally { CATEGORIAS.despesa.pop(); }
 });
 
 test("valor negativo: aceito se o arquivo inteiro for assim, recusado se misturado", () => {

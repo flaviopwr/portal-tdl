@@ -12,6 +12,8 @@ export type LinhaDespesa = {
   dados: DadosLancamento | null;
   situacao: Situacao;
   motivo?: string;
+  /** Linha com erro que ainda pode entrar, se a pessoa mandar carregar mesmo assim: como ela entra. Sem data ou valor válido, não há ajuste. */
+  ajuste?: { dados: DadosLancamento; como: string };
 };
 
 type Campo = keyof LinhaDespesa["texto"];
@@ -82,17 +84,21 @@ export function lerPlanilhaDespesas(texto: string, hoje: string): { linhas: Linh
     const data = lerData(t.data);
     if (!data) return erro("Data inválida: use dd/mm/aaaa.");
     const categoria = lerCategoria(t.categoria);
-    if (!categoria) return erro(t.categoria ? "Categoria fora da lista: use um dos nomes do modelo." : "Informe a categoria.");
     const forma = lerForma(t.forma);
-    if (!forma) return erro("Forma: use Dinheiro ou Banco (ou deixe vazia).");
+    const problemas = [
+      !categoria && { motivo: t.categoria ? "Categoria fora da lista." : "Sem categoria.", como: "em Outras" },
+      !forma && { motivo: "Forma não reconhecida.", como: "como Banco" },
+    ].filter((p) => p !== false);
     let valor = semMoeda(t.valor);
     if (valor.startsWith("-")) {
       if (!todosNegativos) return erro("Valor negativo no meio dos positivos: se for estorno, deixe de fora.");
       valor = valor.slice(1).trim();
     }
     if (!Number.isFinite(lerNumero(valor))) return erro("Valor inválido: use, por exemplo, 150,00.");
-    const v = validarLancamento({ tipo: "despesa", categoria, forma, data, valor }, hoje);
-    return v.ok ? { linha, texto: t, dados: v.dados, situacao: "pronta" } : erro(Object.values(v.erros)[0] ?? "Confira a linha.");
+    const v = validarLancamento({ tipo: "despesa", categoria: categoria ?? "outras", forma: forma ?? "banco", data, valor }, hoje);
+    if (!v.ok) return erro(Object.values(v.erros)[0] ?? "Confira a linha.");
+    if (problemas.length) return { ...erro(problemas.map((p) => p.motivo).join(" ")), ajuste: { dados: v.dados, como: `entra ${problemas.map((p) => p.como).join(" e ")}` } };
+    return { linha, texto: t, dados: v.dados, situacao: "pronta" };
   });
   return { linhas };
 }
@@ -113,4 +119,10 @@ export function marcarRepetidas<T extends { dados: DadosLancamento | null; situa
     n.set(k, q - 1);
     return { ...l, situacao: "repetida" as const };
   });
+}
+
+/** Situação de cada linha diante do Diário. Linha com ajuste que já entrou antes (arquivo reenviado) também conta como repetida. */
+export function conferirComDiario(linhas: LinhaDespesa[], existentes: Lancamento[]): LinhaDespesa[] {
+  const marcadas = marcarRepetidas(linhas.map((l) => ({ dados: l.dados ?? l.ajuste?.dados ?? null, situacao: l.situacao })), existentes);
+  return linhas.map((l, i) => (l.dados || marcadas[i].situacao === "repetida" ? { ...l, dados: l.dados ?? l.ajuste!.dados, situacao: marcadas[i].situacao } : l));
 }

@@ -16,6 +16,7 @@ export const TIPOS: { id: TipoLanc; titulo: string; singular: string }[] = [
   { id: "despesa", titulo: "Despesas", singular: "despesa" },
 ];
 
+/** Lista única: Despesas, Orçamento, importação e Dashboard leem daqui. Categoria nova entra só nesta lista e aparece em todos. */
 export const CATEGORIAS: Record<TipoLanc, Categoria[]> = {
   receita: [
     { id: "salario", rotulo: "Salário" },
