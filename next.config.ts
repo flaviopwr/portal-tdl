@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/ferramentas", destination: "/ferramentas/diario-financeiro", permanent: false },
+      // A página Mercado virou parte da inicial (29/12/2026)
+      { source: "/mercado", destination: "/", permanent: true },
       { source: "/diario-de-bordo", destination: "/ferramentas/diario-financeiro", permanent: true },
       { source: "/calculadoras", destination: "/ferramentas/calculadoras", permanent: true },
       { source: "/gerador-de-cenarios", destination: "/ferramentas/gerador-de-cenarios", permanent: true },

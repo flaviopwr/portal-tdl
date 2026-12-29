@@ -9,7 +9,6 @@ import { useSessao } from "./Sessao";
 
 const MENU = [
   { href: "/noticias", rotulo: "Notícias" },
-  { href: "/mercado", rotulo: "Mercado" },
   { href: "/estrategia", rotulo: "Estratégia" },
   { href: "/ferramentas", rotulo: "Ferramentas", ir: FERRAMENTAS[0].href },
   { href: "/portfolio", rotulo: "Portfolio" },

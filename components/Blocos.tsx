@@ -51,10 +51,10 @@ function Cabeca({ olho, titulo }: { olho: string; titulo: string }) {
   );
 }
 
-export function CartaoTesouro({ dados, comVencimento = false }: { dados: Tesouro; comVencimento?: boolean }) {
+export function CartaoTesouro({ dados, comVencimento = false, id }: { dados: Tesouro; comVencimento?: boolean; id?: string }) {
   const semTaxa = dados.titulos.some((t) => !t.taxa);
   return (
-    <article className="card" style={comVencimento ? { flexBasis: 520 } : undefined}>
+    <article id={id} className="card" style={comVencimento ? { flexBasis: 520 } : undefined}>
       <Cabeca olho="Renda fixa" titulo="Tesouro Direto" />
       <table>
         <thead>
@@ -116,10 +116,10 @@ function Linhas({ acoes, completar }: { acoes: AcaoRanking[]; completar: boolean
   );
 }
 
-export function CartaoRanking({ dados, lado, titulo }: { dados: Rankings; lado: "altas" | "baixas"; titulo?: string }) {
+export function CartaoRanking({ dados, lado, titulo, id }: { dados: Rankings; lado: "altas" | "baixas"; titulo?: string; id?: string }) {
   const acoes = dados[lado];
   return (
-    <article className="card">
+    <article className="card" id={id}>
       <Cabeca olho="Ibovespa no dia" titulo={titulo ?? (lado === "altas" ? "Top 10 maiores altas" : "Top 10 maiores baixas")} />
       <table>
         <thead>

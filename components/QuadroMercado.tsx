@@ -4,7 +4,7 @@ import type { ResumoSemanal } from "@/lib/relatorios";
 import type { Rankings, Tesouro, Ticker } from "@/lib/tipos";
 import { CartaoRanking, CartaoTesouro, LinhaOrigem } from "./Blocos";
 
-/** Quatro números do dia: Ibovespa, dólar, Selic e próximo Copom. Usado na página inicial e em Mercado. */
+/** Quatro números do dia: Ibovespa, dólar, Selic e próximo Copom. Fica na página inicial. */
 export function NumerosDoDia({ ticker, resumo }: { ticker: Ticker; resumo: ResumoSemanal | null }) {
   const ibov = ticker.itens.find((t) => t.nome === "Ibovespa");
   const dolar = ticker.itens.find((t) => t.nome === "Dólar");
@@ -25,7 +25,7 @@ export function NumerosDoDia({ ticker, resumo }: { ticker: Ticker; resumo: Resum
 export function QuadroMercado({ ticker, tesouro, rankings }: { ticker: Ticker; tesouro: Tesouro; rankings: Rankings }) {
   return (
     <div className="quadro">
-      <article className="card">
+      <article className="card" id="cotacoes">
         <div><div className="eyebrow">Cotações</div><h2 className="display" style={{ marginTop: 4 }}>Índices, câmbio e cripto</h2><div className="rule" /></div>
         <table>
           <thead><tr><th scope="col">Ativo</th><th scope="col" className="num">Último</th><th scope="col" className="num">No dia</th></tr></thead>
@@ -41,8 +41,8 @@ export function QuadroMercado({ ticker, tesouro, rankings }: { ticker: Ticker; t
         </table>
         <LinhaOrigem origem={ticker.origem} className="note" />
       </article>
-      <CartaoTesouro dados={tesouro} comVencimento />
-      <CartaoRanking dados={rankings} lado="altas" titulo="Maiores altas" />
+      <CartaoTesouro dados={tesouro} comVencimento id="tesouro" />
+      <CartaoRanking dados={rankings} lado="altas" titulo="Maiores altas" id="altas-e-baixas" />
       <CartaoRanking dados={rankings} lado="baixas" titulo="Maiores baixas" />
     </div>
   );

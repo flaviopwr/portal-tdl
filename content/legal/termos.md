@@ -8,7 +8,7 @@ Estes Termos valem para todo o portal: as áreas abertas a qualquer visitante e 
 
 ## 2. O que o portal oferece
 
-- **Aberto a todos:** página inicial; página Mercado, com cotações, Tesouro Direto e as maiores altas e baixas do Ibovespa; e Calculadoras, na página Ferramentas (juros compostos, reserva de emergência, aporte para uma meta e tempo até a meta).
+- **Aberto a todos:** página inicial, com cotações, Tesouro Direto, criptomoedas e as maiores altas e baixas do Ibovespa; e Calculadoras, na página Ferramentas (juros compostos, reserva de emergência, aporte para uma meta e tempo até a meta).
 - **Só para membros (com login):** notícias selecionadas, relatórios, análises, a página Estratégia, o Portfolio, onde você acompanha a sua própria carteira e o seu patrimônio (Wealth), e o Diário financeiro, na página Ferramentas, onde você anota as suas receitas e despesas.
 
 A inscrição é gratuita, e você pode usar sua conta em quantos dispositivos quiser (computador, celular, tablet). Podemos incluir, mudar ou retirar seções e funções a qualquer momento.

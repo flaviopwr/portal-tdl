@@ -13,7 +13,7 @@ const RECURSOS = [
   { titulo: "Relatório semanal", texto: "Toda sexta, os grandes números da semana explicados sem economês: o que mexeu no mercado e o que isso muda na sua rota.", href: "/estrategia", link: "Ver a Estratégia" },
   { titulo: "Sua carteira num lugar só", texto: "Ações, cripto, Tesouro Direto e ETFs juntos, com a evolução do patrimônio mês a mês. No banco de dados, a carteira fica sem o seu nome.", href: "/portfolio", link: "Abrir o Portfolio" },
   { titulo: "Calculadoras", texto: "Juros compostos, reserva de emergência, quanto investir por mês e em quanto tempo você chega à meta. Abertas, sem cadastro.", href: "/ferramentas/calculadoras", link: "Usar as calculadoras" },
-  { titulo: "Mercado e notícias", texto: "Cotações, Tesouro Direto, maiores altas e baixas do Ibovespa e as notícias que importam, num só lugar.", href: "/mercado", link: "Ver o Mercado" },
+  { titulo: "Mercado e notícias", texto: "Cotações, Tesouro Direto, maiores altas e baixas do Ibovespa e as notícias que importam, num só lugar.", href: "/#cotacoes", link: "Ver as cotações" },
 ];
 
 export default function Pagina() {
