@@ -1,6 +1,8 @@
-import { CartaoCriptoTop, CartaoRanking, CartaoTesouro, Ticker } from "@/components/Blocos";
+import { CartaoCriptoTop, Ticker } from "@/components/Blocos";
 import { FormBusca } from "@/components/Interativos";
+import { NumerosDoDia, QuadroMercado } from "@/components/QuadroMercado";
 import { obterCriptoTop, obterRankings, obterTesouro, obterTicker } from "@/lib/dados";
+import { resumoSemanal } from "@/lib/relatorios";
 
 // Página regenerada no servidor a cada 15 minutos; o visitante nunca chama as APIs.
 export const revalidate = 900;
@@ -8,7 +10,7 @@ export const revalidate = 900;
 export const preferredRegion = "gru1";
 
 export default async function Inicio() {
-  const [ticker, tesouro, rankings, criptos] = await Promise.all([obterTicker(), obterTesouro(), obterRankings(), obterCriptoTop()]);
+  const [ticker, tesouro, rankings, criptos, resumo] = await Promise.all([obterTicker(), obterTesouro(), obterRankings(), obterCriptoTop(), resumoSemanal()]);
   return (
     <>
       <section className="hero" aria-labelledby="h-inicio">
@@ -22,10 +24,9 @@ export default async function Inicio() {
       <Ticker dados={ticker} />
 
       <section className="band" aria-label="Mercado em destaque">
-        <div className="wrap cols">
-          <CartaoTesouro dados={tesouro} />
-          <CartaoRanking dados={rankings} lado="altas" />
-          <CartaoRanking dados={rankings} lado="baixas" />
+        <div className="wrap inicio-numeros"><NumerosDoDia ticker={ticker} resumo={resumo} /></div>
+        <div className="wrap" style={{ marginTop: 32 }}>
+          <QuadroMercado ticker={ticker} tesouro={tesouro} rankings={rankings} />
         </div>
         <div className="wrap cols" style={{ marginTop: 24 }}>
           <CartaoCriptoTop dados={criptos} />
