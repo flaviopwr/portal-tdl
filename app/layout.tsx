@@ -8,6 +8,7 @@ import "@fontsource/inter/700.css";
 import "./globals.css";
 import { AvisoGlobal } from "@/components/AvisoGlobal";
 import { Cabecalho } from "@/components/Cabecalho";
+import { FaixaEdicao } from "@/components/FaixaEdicao";
 import { Embarque } from "@/components/Embarque";
 import { ModalLogin } from "@/components/ModalLogin";
 import { Rodape } from "@/components/Rodape";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SessaoProvider>
           <Cabecalho />
           <FaixaPrevia />
+          <FaixaEdicao />
           <main id="conteudo">{children}</main>
           <Rodape />
           <ModalLogin />

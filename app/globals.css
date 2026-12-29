@@ -829,3 +829,17 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
   .w-tab td,.w-tab td.n{display:flex;justify-content:space-between;gap:14px;padding:5px 12px;border:0;text-align:right;white-space:normal}.w-tab td::before{content:attr(data-r);color:var(--muted);font-size:13px;text-align:left}
   .w-tab td:first-child{text-align:left}.w-tab td:first-child::before{content:none}.w-tab td:empty,.w-tab td:has(>div:empty){display:none}.w-tab td:last-child{justify-content:flex-end}
 }
+
+/* Aviso da edição da semana: faixa do portal e página Avisar membros */
+.faixa-ed{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 12px;background:#F6E7B8;color:var(--navy);font-size:14px;border-bottom:1px solid #E3CF8E}
+.faixa-ed p{margin:0}.faixa-ed a{font-weight:700;color:var(--navy);white-space:nowrap}
+.faixa-ed button{flex:none;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:0;border-radius:6px;background:none;color:var(--navy);cursor:pointer}.faixa-ed button:hover{background:rgba(11,31,58,.08)}
+.av{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;align-items:start}
+.av-lado{position:sticky;top:110px;display:flex;flex-direction:column;gap:14px}.av-img{padding:10px}.av-img img{display:block;width:100%;height:auto;border-radius:10px}
+.av-canais{display:flex;flex-direction:column;gap:18px}.av-canal{gap:10px}.av-canal h2{display:flex;align-items:center;gap:10px;margin:0;font-size:20px;font-family:inherit;font-weight:700}
+.av .note{margin:0}.av .down{color:var(--down);font-weight:600}.av-msg:empty{display:none}
+.av textarea{width:100%;padding:12px 14px;border:1px solid #D9D1BD;border-radius:10px;background:#fff;color:var(--navy);font:inherit;font-size:16px;line-height:1.45;resize:vertical}
+.av-botoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.av-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.av-alerta{padding:12px 16px;border:1px solid var(--gold);border-radius:12px;background:#FBF3DC;font-size:14px}.av-chamada{margin:0 0 20px}
+@media(max-width:900px){.av{grid-template-columns:1fr}.av-lado{position:static}.av-img{max-width:420px;width:100%;margin:0 auto}}
+@media(max-width:600px){.av-botoes .pill{flex:1 1 100%}}

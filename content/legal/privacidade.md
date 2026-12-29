@@ -73,6 +73,8 @@ Quando você escolhe **Entrar com Google**, o Google nos envia, com a sua autori
 
 O portal usa apenas **cookies estritamente necessários**: os cookies de sessão do nosso fornecedor de login (com nomes que começam com `sb-`), que mantêm você conectado e protegem o processo de login. Sem eles, não é possível entrar na área de membros. Eles são apagados quando você clica em Sair; se você não sair, podem ficar no navegador por até 400 dias, que é o padrão do fornecedor. Você também pode apagá-los nas configurações do navegador.
 
+Se você fechar a faixa que avisa a chegada de um relatório novo, o portal anota no próprio navegador a data dessa edição, só para não mostrar o mesmo aviso de novo. Essa anotação não é enviada ao portal.
+
 Não usamos cookies de publicidade, de redes sociais nem de análise de audiência. Por isso, o portal não exibe aviso para aceitar cookies. Se um dia passarmos a usar cookies que não sejam necessários, vamos pedir o seu consentimento antes.
 
 As fontes de texto e todo o conteúdo do portal são servidos pelo próprio portal. As cotações (inclusive as usadas no Portfolio e o dólar PTAX do Banco Central, usado para converter operações de cripto) e as notícias são buscadas pelos nossos servidores, sem enviar nenhum dado seu às fontes, e o seu navegador não se conecta a elas. O mesmo vale para os relatórios em PDF: eles ficam guardados no Google Drive do responsável pelo portal, e o portal busca o arquivo e entrega a você sem enviar nenhum dado seu ao Google.

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ConteudoMembros } from "@/components/Membros";
 import { AbrirLoginAuto } from "@/components/Sessao";
 import { obterMembro } from "@/lib/auth";
+import { semanaDe } from "@/lib/aviso";
 import { destaquesSemana, relatorios } from "@/lib/conteudo";
 import { dataBR, pct, seta } from "@/lib/formatos";
 import { ID_RELATORIO, listarRelatorios, resumoSemanal, type Relatorio, type ResumoSemanal } from "@/lib/relatorios";
@@ -10,15 +11,6 @@ import { ID_RELATORIO, listarRelatorios, resumoSemanal, type Relatorio, type Res
 export const metadata: Metadata = { title: "Estratégia" };
 
 const mb = (b: number | null) => (b ? `${(b / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB` : "");
-
-function semanaDe(sexta: string): string {
-  const fim = new Date(`${sexta}T12:00:00Z`);
-  const ini = new Date(fim.getTime() - 4 * 864e5);
-  const mes = (d: Date) => d.toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" });
-  return mes(ini) === mes(fim)
-    ? `Semana de ${ini.getUTCDate()} a ${fim.getUTCDate()} de ${mes(fim)}`
-    : `Semana de ${ini.getUTCDate()} de ${mes(ini)} a ${fim.getUTCDate()} de ${mes(fim)}`;
-}
 
 function CartaoRelatorio({ lista, configurado, erro, resumo }: { lista: Relatorio[]; configurado: boolean; erro: boolean; resumo: ResumoSemanal | null }) {
   const r = relatorios[0];

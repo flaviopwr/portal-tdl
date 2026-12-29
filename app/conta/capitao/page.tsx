@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bloqueio } from "@/components/Sessao";
 import { ehCapitao } from "@/lib/admin";
@@ -71,6 +72,7 @@ function Painel({ c, exemplo }: { c: Contagens; exemplo: boolean }) {
   return (
     <>
       {exemplo && <p className="preview-bar" style={{ borderRadius: 10, marginBottom: 20 }}>Prévia sem banco de dados: os números abaixo são de exemplo.</p>}
+      <p className="av-chamada"><Link className="pill av-link" href="/conta/capitao/avisar">Avisar membros da edição da semana</Link></p>
       <div className="painel-grid">
         <article className="card painel-card">
           <div className="eyebrow">Cadastros</div>
