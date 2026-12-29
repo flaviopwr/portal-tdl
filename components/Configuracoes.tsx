@@ -219,7 +219,7 @@ export function Configuracoes({ dados, children }: { dados: DadosIniciais; child
             <li>telefone, ano de nascimento, corretora, faixa de valor, estado, cidade e as respostas do Embarque;</li>
             <li>sua carteira no Portfolio e o histórico dela;</li>
             <li>os bens, dívidas e fechamentos da sua Wealth;</li>
-            <li>as receitas e despesas do seu Diário financeiro;</li>
+            <li>as receitas, as despesas e o orçamento do seu Diário financeiro;</li>
             <li>os registros dos seus logins.</li>
           </ul>
           <p>Você pode criar uma conta nova quando quiser, mas os dados de hoje não voltam.</p>

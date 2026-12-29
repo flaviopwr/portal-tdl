@@ -5,7 +5,10 @@
  * ele manda o formulário, o servidor confere o login, calcula o código e chama o banco.
  */
 import { donoDiarioDe, faltaConfigurar, rpc } from "@/lib/carteira-servidor";
-import { validarLancamento, type FormLancamento, type Lancamento, type TipoLanc } from "@/lib/diario";
+import { validarLancamento, type DadosLancamento, type FormLancamento, type Lancamento, type TipoLanc } from "@/lib/diario";
+import { LIMITE_LINHAS } from "@/lib/importacao";
+import { marcarRepetidas } from "@/lib/importacao-despesas";
+import { limparOrcamento, type Orcamento } from "@/lib/orcamento";
 import { hojeSP } from "@/lib/patrimonio";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -62,4 +65,43 @@ export async function apagarLancamento(id: string, tipo: TipoLanc): Promise<Resp
   if (!ID_OK.test(String(id)) || (tipo !== "receita" && tipo !== "despesa")) return { ok: false, erro: "Lançamento inválido." };
   const { erro } = await rpc("diario_apagar", { p_dono: dono, p_id: id });
   return erro ? { ok: false, erro: "Não foi possível apagar agora. Tente de novo." } : { ok: true, dados: undefined };
+}
+
+const SEM_SQL = /could not find|does not exist|schema cache/i;
+
+/**
+ * Importa as despesas da planilha: confere cada uma de novo, pula as que já estão no Diário e grava tudo numa vez só
+ * (entram todas ou nenhuma). O arquivo não é enviado nem guardado, só as linhas prontas.
+ */
+export async function importarDespesas(itens: DadosLancamento[]): Promise<{ ok: true; gravadas: number; repetidas: number } | { ok: false; erro: string }> {
+  const dono = await donoLogado();
+  if (!dono) return { ok: false, erro: "Sua sessão expirou. Entre de novo e importe o arquivo outra vez." };
+  if (!Array.isArray(itens) || !itens.length || itens.length > LIMITE_LINHAS) return { ok: false, erro: "Lista de despesas inválida." };
+  const hoje = hojeSP();
+  const linhas: { dados: DadosLancamento; situacao: "pronta" }[] = [];
+  for (const i of itens) {
+    const v = validarLancamento({ tipo: "despesa", categoria: String(i?.categoria), forma: String(i?.forma), data: String(i?.data), valor: Number(i?.valor).toFixed(2).replace(".", ",") }, hoje);
+    if (!v.ok) return { ok: false, erro: Object.values(v.erros)[0] ?? "Confira as linhas da planilha." };
+    linhas.push({ dados: v.dados, situacao: "pronta" });
+  }
+  const { data: lido, erro: e1 } = await rpc<Lancamento[]>("diario_ler", { p_dono: dono });
+  if (e1 || !Array.isArray(lido)) return { ok: false, erro: "Não foi possível importar agora. Tente de novo." };
+  const novas = marcarRepetidas(linhas, lido.map((l) => ({ ...l, data: String(l.data), valor: Number(l.valor) }))).filter((l) => l.situacao === "pronta").map(({ dados: d }) => ({ categoria: d.categoria, forma: d.forma, data: d.data, valor: d.valor }));
+  if (!novas.length) return { ok: true, gravadas: 0, repetidas: itens.length };
+  const { data: n, erro } = await rpc<number>("diario_importar", { p_dono: dono, p_itens: novas });
+  if (erro) return { ok: false, erro: SEM_SQL.test(erro) ? "A importação ainda não está disponível. (Administrador: rode o SQL 0009 no Supabase.)" : mensagem(erro) };
+  return { ok: true, gravadas: Number(n) || 0, repetidas: itens.length - novas.length };
+}
+
+/** Troca o orçamento inteiro (um valor por categoria de despesa). */
+export async function salvarOrcamento(orcamento: Orcamento): Promise<Resposta<Orcamento>> {
+  const dono = await donoLogado();
+  if (!dono) return { ok: false, erro: "Sua sessão expirou. Entre de novo para salvar." };
+  const limpo = limparOrcamento(orcamento);
+  const { erro } = await rpc("diario_orcamento_salvar", { p_dono: dono, p_itens: limpo });
+  if (erro) {
+    console.error(`[diario] orçamento: ${erro}`);
+    return { ok: false, erro: "Não foi possível salvar o orçamento agora. Tente de novo." };
+  }
+  return { ok: true, dados: limpo };
 }

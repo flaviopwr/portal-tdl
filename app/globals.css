@@ -843,3 +843,24 @@ mark{background:#F6E7B8;color:inherit;padding:0 2px;border-radius:3px}
 .av-alerta{padding:12px 16px;border:1px solid var(--gold);border-radius:12px;background:#FBF3DC;font-size:14px}.av-chamada{margin:0 0 20px}
 @media(max-width:900px){.av{grid-template-columns:1fr}.av-lado{position:static}.av-img{max-width:420px;width:100%;margin:0 auto}}
 @media(max-width:600px){.av-botoes .pill{flex:1 1 100%}}
+
+/* Diário financeiro: lista consolidada, importação e orçamento */
+.dv-acoes{display:flex;flex-wrap:wrap;gap:10px}
+.dv-lista .pf-abrir small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.orc-uso{display:flex;align-items:center;gap:10px;min-width:150px}.orc-uso>span{flex:1;height:8px;border-radius:4px;background:#F1EDE2;overflow:hidden}.orc-uso i{display:block;height:100%;border-radius:4px;background:#D2702A}.orc-uso.passou i{background:var(--navy)}
+.orc-uso small{width:44px;text-align:right;color:var(--muted);font-size:12px}.orc-passou{color:var(--down);font-weight:600}
+.orc-tabela table{min-width:760px}.orc-tabela tbody tr.orc-sem td{color:var(--muted)}
+.dv-so-cel{display:none}
+.orc-form{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}.orc-total{margin:0;font-size:15px}
+@media(max-width:600px){.dv-acoes{width:100%}.dv-acoes>*{flex:1 1 auto;justify-content:center}.orc-form{grid-template-columns:1fr}
+  .orc-tabela{border:0;overflow:visible}.orc-tabela table,.orc-tabela tbody,.orc-tabela tfoot{display:block;min-width:0}.orc-tabela thead{display:none}
+  .orc-tabela tr{display:grid;grid-template-columns:1fr 1fr auto;gap:4px 8px;position:relative;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+  .orc-tabela table td,.orc-tabela table td:first-child{display:block;padding:0;border:0;background:none;position:static;z-index:0;white-space:nowrap;text-align:left;font-size:13px}
+  .orc-tabela table td[data-r="Disponível"]{text-align:right;min-width:96px}.orc-tabela table td.num:not([data-r="Disponível"]){text-align:left}
+  .orc-tabela table td:first-child{grid-column:1/-1;font-weight:700;font-size:15px;line-height:30px;padding-right:80px}
+  .orc-tabela td[data-r]::before{content:attr(data-r);display:block;color:var(--muted);font-weight:400;font-size:11px}.orc-tabela td:empty{display:none}
+  .orc-tabela table td[data-r="Uso"]{grid-column:1/-1}.orc-tabela td[data-r="Uso"]::before,.orc-tabela tr.orc-sem td[data-r="Uso"]{display:none}
+  .orc-tabela table td.pf-botoes{position:absolute;right:6px;top:8px;z-index:2}.orc-tabela tfoot tr{background:#F7F3E9;border-color:var(--gold)}
+  .dv-lista table{min-width:0}.dv-lista :is(th,td):nth-child(2),.dv-lista :is(th,td):nth-child(4){display:none}.dv-lista .pf-ativo{white-space:normal}
+  .dv-lista td:not(:first-child){padding-left:4px;padding-right:6px}.dv-lista .dv-so-cel{display:block;margin-top:3px;color:var(--ink);font-weight:600}.dv-lista .pf-lanc-erro td{display:table-cell}
+  .dv-lista .pf-botoes button{width:32px}}

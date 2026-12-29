@@ -3,6 +3,7 @@ import { AvisoPrivacidade } from "@/components/AvisoPrivacidade";
 import { Diario, DiarioEntrar } from "@/components/Diario";
 import { donoDiarioDe, faltaConfigurar, rpc } from "@/lib/carteira-servidor";
 import type { Lancamento } from "@/lib/diario";
+import { limparOrcamento, type Orcamento } from "@/lib/orcamento";
 import { authConfigurada } from "@/lib/supabase/config";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -20,6 +21,7 @@ const Frase = () => <p className="aba-frase">Anote o que entra e o que sai e vej
 
 export default async function Pagina() {
   let lancamentos: Lancamento[] | null = null;
+  let orcamento: Orcamento | null = null; // nulo no modo real: falta o SQL 0009
   let falta: string[] = [];
 
   if (authConfigurada) {
@@ -37,7 +39,10 @@ export default async function Pagina() {
     }
     falta = faltaConfigurar();
     if (!falta.length) {
-      const { data: lido, erro } = await rpc<Record<string, unknown>[]>("diario_ler", { p_dono: donoDiarioDe(id) });
+      const dono = donoDiarioDe(id);
+      const [{ data: lido, erro }, orc] = await Promise.all([rpc<Record<string, unknown>[]>("diario_ler", { p_dono: dono }), rpc("diario_orcamento_ler", { p_dono: dono })]);
+      if (orc.erro) console.error(`[diario] ler orçamento: ${orc.erro}`);
+      else orcamento = limparOrcamento(orc.data);
       if (erro || !Array.isArray(lido)) {
         console.error(`[diario] ler: ${erro}`);
         falta = ["SQL 0007"];
@@ -65,7 +70,7 @@ export default async function Pagina() {
           {falta.some((f) => f === "FOTOS_CHAVE" || f === "CARTEIRA_PSEUDONIMO") ? <> e confira na Vercel as variáveis {falta.filter((f) => f === "FOTOS_CHAVE" || f === "CARTEIRA_PSEUDONIMO").join(" e ")}</> : null}.)
         </p>
       ) : (
-        <Diario modo={authConfigurada ? "real" : "simulado"} inicial={lancamentos} />
+        <Diario modo={authConfigurada ? "real" : "simulado"} inicial={lancamentos} orcamentoInicial={orcamento} />
       )}
     </>
   );

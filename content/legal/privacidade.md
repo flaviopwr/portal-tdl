@@ -32,7 +32,7 @@ Esta Política vale para todo o portal tiodalanchaclub.com.br. Ela não vale par
 | **Carteira do Portfolio:** as operações que você registrar (ativo, compra ou venda, data, quantidade, preço, taxas e, em cripto, o valor em dólar e a cotação usada) | Informados por você na página Portfolio, só se quiser usar |
 | **Histórico da carteira:** valor investido e valor atual de cada classe (ações, cripto, Tesouro, ETFs) a cada dia, e os aportes e retiradas de quando você registra ou apaga uma operação | Calculado pelo portal a partir da sua carteira, todo dia às 19h e quando você abre o Portfolio |
 | **Data do último acesso à carteira** (só o dia, sem horário) | Registrada quando você abre o Portfolio |
-| **Diário financeiro:** as receitas e despesas que você registrar (se é receita ou despesa, a categoria, se foi em dinheiro ou pelo banco, a data e o valor) | Informados por você na aba Diário financeiro da página Ferramentas, só se quiser usar |
+| **Diário financeiro:** as receitas e despesas que você registrar (se é receita ou despesa, a categoria, se foi em dinheiro ou pelo banco, a data e o valor) e o **orçamento** mensal de cada categoria | Informados por você, um a um ou importando uma planilha (o arquivo é lido no seu navegador e não fica guardado), na aba Diário financeiro da página Ferramentas, só se quiser usar |
 | **Wealth (patrimônio):** os bens, contas, dívidas e totais de anos anteriores que você registrar (tipo, valores, moeda, datas, país da conta e condições da dívida, como parcelas e juros) e os totais do seu patrimônio em cada mês, calculados pelo portal | Informados por você na aba Wealth do Portfolio, só se quiser usar. Não pedimos endereço, placa, nome do banco, número de conta, de cartão ou de contrato |
 
 Não pedimos CPF nem endereço e não tratamos dados pessoais sensíveis. Do valor investido guardamos só a **faixa** que você escolher (por exemplo, "de R$ 50 mil a R$ 200 mil"), nunca o valor exato. Os campos opcionais podem ser apagados a qualquer momento em Configurações.
@@ -102,7 +102,7 @@ Também podemos compartilhar dados quando a lei exigir ou por ordem de autoridad
 - **Carteira do Portfolio:** até você apagar a operação, remover o ativo ou excluir a conta (a exclusão da conta apaga a carteira inteira na hora).
 - **Histórico da carteira:** enquanto a conta existir, para os gráficos mostrarem até 10 anos; apagar uma operação ou remover um ativo não apaga os dias já registrados. A exclusão da conta apaga todo o histórico na hora.
 - **Data do último acesso à carteira:** é trocada a cada acesso e apagada na hora com a exclusão da conta.
-- **Diário financeiro:** até você apagar o lançamento ou excluir a conta (a exclusão da conta apaga o Diário inteiro na hora).
+- **Diário financeiro:** até você apagar o lançamento ou o orçamento, ou excluir a conta (a exclusão da conta apaga o Diário inteiro na hora).
 - **Wealth:** até você apagar o item ou o ano, ou excluir a conta (a exclusão da conta apaga tudo na hora).
 - **Registros técnicos de acesso da hospedagem:** pelo prazo definido pelo fornecedor, em geral poucos dias.
 - Cópias de segurança mantidas pelos fornecedores são apagadas nos ciclos normais deles.
