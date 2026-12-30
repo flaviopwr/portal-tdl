@@ -1,4 +1,4 @@
-*Última atualização: 29/12/2026*
+*Última atualização: 30/12/2026*
 
 Esta Política explica quais dados pessoais o portal Tio da Lancha (tiodalanchaclub.com.br) trata, para quê, com quem compartilha e quais são os seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
 
@@ -85,7 +85,7 @@ Usamos fornecedores contratados que tratam dados em nosso nome (operadores), seg
 
 | Fornecedor | Para quê | Onde |
 |---|---|---|
-| Supabase | Login e banco de dados das contas | Servidores em São Paulo; empresa nos Estados Unidos |
+| Supabase | Login e banco de dados das contas | Servidores e empresa nos Estados Unidos |
 | Vercel | Hospedagem do site | Processamento em São Paulo e registros técnicos em servidores da empresa, nos Estados Unidos |
 | Google | Login com Google (só se você escolher essa opção) | Estados Unidos e outros países |
 
