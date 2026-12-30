@@ -5,7 +5,7 @@ import { Portfolio, PortfolioEntrar, type Precos } from "@/components/Portfolio"
 import { Wealth } from "@/components/Wealth";
 import { obterAtivosB3, obterCatalogoTesouro, obterCriptos, obterPtax } from "@/lib/dados";
 import { lerItem, lerTotais, type Fechamento, type Item } from "@/lib/wealth";
-import { donoDe, donoWealthDe, faltaConfigurar, migrarSeNecessario, rpc } from "@/lib/carteira-servidor";
+import { donoDe, donoWealthDe, faltaConfigurar, rpc } from "@/lib/carteira-servidor";
 import type { HistoricoMensal } from "@/lib/fechamento";
 import { ativosDasOperacoes, buscarHistorico } from "@/lib/historico";
 import type { Operacao } from "@/lib/operacoes";
@@ -67,7 +67,6 @@ export default async function Pagina() {
     }
     falta = faltaConfigurar();
     if (!falta.length) {
-      await migrarSeNecessario();
       const desde = `${Number(hojeSP().slice(0, 4)) - 10}-01-01`;
       const [{ data: lido, erro }, , w] = await Promise.all([
         rpc<Lido>("carteira_ler", { p_dono: donoDe(id), p_desde: desde }),

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const segredo = process.env.CRON_SECRET;
-  if (segredo && request.headers.get("authorization") !== `Bearer ${segredo}`) {
+  if (!segredo || request.headers.get("authorization") !== `Bearer ${segredo}`) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
   if (!authConfigurada) return NextResponse.json({ ok: true, supabase: "não configurado" });

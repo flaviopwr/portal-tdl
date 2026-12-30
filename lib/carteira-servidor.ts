@@ -57,22 +57,6 @@ export async function rpc<T = unknown>(funcao: string, args: Record<string, unkn
   return { data: (data as T) ?? null, erro: error ? error.message : null };
 }
 
-let migrou = false;
-/**
- * Move os dados das tabelas antigas (posicoes, patrimonio_diario, movimentos) para a carteira anônima, uma vez.
- * O banco trava a migração, então duas visitas ao mesmo tempo não duplicam nada.
- */
-export async function migrarSeNecessario(): Promise<string> {
-  if (migrou || faltaConfigurar().length) return migrou ? "ok" : "sem configuração";
-  const { data, erro } = await rpc<{ migrado: boolean; operacoes?: number; fotos?: number }>("carteira_migrar", { p_chave_pseudonimo: pseudonimo() });
-  if (erro) {
-    console.error(`[carteira] migração: ${erro}`);
-    return `erro: ${erro}`;
-  }
-  migrou = true;
-  return data?.migrado ? `migrou ${data.operacoes ?? 0} operações e ${data.fotos ?? 0} fotos` : "nada a migrar";
-}
-
 /** Preço de mercado agora, para o fluxo de operações com data passada. Nulo se a fonte estiver fora. */
 export async function precoMercado(classe: Classe, ativo: string): Promise<number | null> {
   try {
