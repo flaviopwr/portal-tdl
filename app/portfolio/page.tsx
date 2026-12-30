@@ -38,6 +38,7 @@ async function precosAtuais(): Promise<Precos> {
     criptoEm: cripto.atualizadoEm,
     tesouro: tesouro.titulos.map((t) => [t.id, t.nome, t.pu]),
     tesouroData: tesouro.dataBase,
+    tesouroHora: tesouro.hora,
   };
 }
 

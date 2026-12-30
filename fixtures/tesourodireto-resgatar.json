@@ -1,0 +1,53 @@
+{
+ "TesouroLegado": [
+  {
+   "treasuryBondName": "Tesouro Selic 2029",
+   "unitaryRedemptionValue": 20585.62,
+   "maturityDate": "2029-03-01T00:00",
+   "lastMarketPricingDate": "2026-12-29T18:00:06.107"
+  },
+  {
+   "treasuryBondName": "Tesouro Selic 2031",
+   "unitaryRedemptionValue": 20515.73,
+   "maturityDate": "2031-03-01T00:00",
+   "lastMarketPricingDate": "2026-12-29T18:00:06.107"
+  },
+  {
+   "treasuryBondName": "Tesouro Prefixado 2032",
+   "unitaryRedemptionValue": 520.53,
+   "maturityDate": "2032-01-01T00:00",
+   "lastMarketPricingDate": "2026-12-29T18:00:06.107"
+  },
+  {
+   "treasuryBondName": "Tesouro Prefixado com Juros Semestrais 2037",
+   "unitaryRedemptionValue": 844.56,
+   "maturityDate": "2037-01-01T00:00",
+   "lastMarketPricingDate": "2026-12-29T18:00:06.107"
+  },
+  {
+   "treasuryBondName": "Tesouro IPCA+ 2040",
+   "unitaryRedemptionValue": 1817.65,
+   "maturityDate": "2040-08-15T00:00",
+   "lastMarketPricingDate": "2026-12-29T18:00:06.107"
+  },
+  {
+   "treasuryBondName": "Tesouro Renda+ Aposentadoria Extra 2045",
+   "unitaryRedemptionValue": 733.2,
+   "maturityDate": "2064-12-15T00:00",
+   "lastMarketPricingDate": "2026-12-29T18:00:06.107"
+  },
+  {
+   "treasuryBondName": "Tesouro Renda+ Aposentadoria Extra 2065",
+   "unitaryRedemptionValue": 180.67,
+   "maturityDate": "2084-12-15T00:00",
+   "lastMarketPricingDate": "2026-12-29T18:00:06.107"
+  },
+  {
+   "treasuryBondName": "Tesouro Educa+ 2044",
+   "unitaryRedemptionValue": 1224.15,
+   "maturityDate": "2048-12-15T00:00",
+   "lastMarketPricingDate": "2026-12-29T18:00:06.107"
+  }
+ ],
+ "Tesouro24x7": []
+}

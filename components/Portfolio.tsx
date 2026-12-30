@@ -29,6 +29,8 @@ export type Precos = {
   /** [id "Tipo|AAAA-MM-DD", nome, PU de venda] */
   tesouro: [string, string, number][];
   tesouroData: string | null;
+  /** Hora do preço do fim do dia; nula quando o preço é o da manhã (fonte reserva) */
+  tesouroHora: string | null;
 };
 
 /** Operações de exemplo do login simulado (nada é gravado). */
@@ -327,7 +329,7 @@ export function Portfolio({ modo, inicial, precos, historico, mensal }: {
         const c = CLASSES.find((x) => x.id === s.classe)!;
         const aberta = abertas.has(s.classe);
         const atualizado =
-          s.classe === "tesouro" ? (precos.tesouroData ? `preços de ${dataBR(precos.tesouroData)}` : null)
+          s.classe === "tesouro" ? (precos.tesouroData ? (precos.tesouroHora ? `${dataBR(precos.tesouroData)}, ${precos.tesouroHora.replace(":", "h")}` : `manhã de ${dataBR(precos.tesouroData)} (o do fim do dia não estava disponível)`) : null)
           : s.classe === "cripto" ? (precos.criptoEm ? `consultado em ${dataHoraBR(precos.criptoEm)}` : null)
           : precos.b3Em ? `consultado em ${dataHoraBR(precos.b3Em)}` : null;
         return (

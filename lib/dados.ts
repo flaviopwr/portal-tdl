@@ -9,6 +9,7 @@ import {
 } from "./fontes/leitores";
 import { CRIPTOS } from "./portfolio";
 import { noticiasExemplo, rankingsExemplo, tesouroExemplo, tickerExemplo } from "./exemplo";
+import { aplicarFechamento, fechamentoValido, lerFechamentoTesouro, sessaoAnterior, sessaoTesouro, type FechamentoTesouro } from "./tesouro-fechamento";
 import type { Noticia, Noticias, Rankings, Tesouro, Ticker } from "./tipos";
 import CARTEIRA_RESERVA from "./carteira-ibovespa.json";
 
@@ -125,16 +126,58 @@ export async function obterTesouro(): Promise<Tesouro> {
 
 /* ---------- Portfolio: preços de todos os ativos ---------- */
 
-/** Todos os títulos do Tesouro do arquivo do dia, com o preço de resgate. */
-export async function obterCatalogoTesouro(): Promise<{ titulos: TituloCatalogo[]; dataBase: string | null }> {
-  if (modo === "exemplo") return { titulos: [], dataBase: null };
-  try {
-    const t = await tesouroProcessado();
-    return { titulos: t.catalogo, dataBase: t.tesouro.dataBase };
-  } catch (e) {
-    registrar("catálogo do Tesouro", e);
-    return { titulos: [], dataBase: null };
+/**
+ * Preço de resgate das 18h, do site do Tesouro Direto. A chave do cache é o dia da sessão: a primeira consulta
+ * depois das 18h30 lê a fonte uma vez, e o resultado vale até as 18h30 do próximo dia útil.
+ * Se vier preço do meio do dia, dá erro de propósito, para não ficar guardado.
+ */
+const fechamentoTesouro = unstable_cache(
+  async (sessao: string): Promise<FechamentoTesouro> => {
+    const json = await buscarJson("https://www.tesourodireto.com.br/o/rentabilidade/resgatar", {
+      revalidar: false, timeoutMs: 8000, headers: { Accept: "application/json" }, fixture: "tesourodireto-resgatar.json",
+    });
+    const f = lerFechamentoTesouro(json);
+    if (!fechamentoValido(f, sessao, new Date())) throw new Error(`preço de ${f.data} ${f.hora} não é o fechamento de ${sessao}`);
+    return f;
+  },
+  ["tesouro-fechamento-v1"],
+  { revalidate: false, tags: ["tesouro-fechamento"] },
+);
+
+/** Depois de uma falha, espera 10 minutos antes de tentar a mesma sessão de novo (não atrasa cada visita). */
+const falhouEm = new Map<string, number>();
+
+async function obterFechamentoTesouro(): Promise<FechamentoTesouro | null> {
+  const sessao = sessaoTesouro(new Date());
+  for (const s of [sessao, sessaoAnterior(sessao)]) {
+    if (Date.now() - (falhouEm.get(s) ?? 0) < 600_000) continue;
+    try {
+      return await fechamentoTesouro(s);
+    } catch (e) {
+      falhouEm.set(s, Date.now());
+      registrar("fechamento do Tesouro", e);
+    }
   }
+  return null;
+}
+
+/**
+ * Todos os títulos do Tesouro com o preço de resgate das 18h (o do home broker depois do fechamento).
+ * Se o site do Tesouro Direto estiver fora, usa o preço da manhã do arquivo oficial; `hora` fica nula.
+ */
+export async function obterCatalogoTesouro(): Promise<{ titulos: TituloCatalogo[]; dataBase: string | null; hora: string | null }> {
+  if (modo === "exemplo") return { titulos: [], dataBase: null, hora: null };
+  const [t, f] = await Promise.all([
+    tesouroProcessado().catch((e) => {
+      registrar("catálogo do Tesouro", e);
+      return null;
+    }),
+    obterFechamentoTesouro(),
+  ]);
+  const manha = t?.catalogo ?? [];
+  const dataManha = t?.tesouro.dataBase ?? null;
+  if (f && (!dataManha || f.data >= dataManha)) return { titulos: aplicarFechamento(manha, f), dataBase: f.data, hora: f.hora };
+  return { titulos: manha, dataBase: dataManha, hora: null };
 }
 
 /** Ações, FIIs, BDRs e ETFs da B3 com o último preço (brapi, sem token, até 4 páginas de 1.000). */

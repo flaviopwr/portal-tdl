@@ -5,7 +5,7 @@ export type Classe = "acoes" | "cripto" | "tesouro" | "etfs";
 export const CLASSES: { id: Classe; titulo: string; rotuloAtivo: string; fonte: string }[] = [
   { id: "acoes", titulo: "Ações", rotuloAtivo: "Código (ex.: PETR4)", fonte: "brapi (B3), cerca de 30 min de atraso" },
   { id: "cripto", titulo: "Cripto", rotuloAtivo: "Moeda", fonte: "CoinGecko, preço em reais" },
-  { id: "tesouro", titulo: "Tesouro Direto", rotuloAtivo: "Título", fonte: "Tesouro Transparente, preço de resgate (PU de venda) do dia" },
+  { id: "tesouro", titulo: "Tesouro Direto", rotuloAtivo: "Título", fonte: "Tesouro Direto, preço de resgate (venda), atualizado às 18h30" },
   { id: "etfs", titulo: "ETFs", rotuloAtivo: "Código (ex.: BOVA11)", fonte: "brapi (B3), cerca de 30 min de atraso" },
 ];
 
